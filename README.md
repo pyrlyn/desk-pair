@@ -21,6 +21,10 @@ Kotlin Multiplatform for shared code and Kotlin/Native for the macOS client and 
 - Use a narrow, documented, versioned C ABI between Zig and Kotlin/Native. Keep each native package independently buildable and testable so it can move to a separate repository without rewriting consumers.
 - Reserve `third_party/` for externally maintained vendored dependencies, not DeskPair's own code.
 
+## Development
+
+Start with the [implementation plan](PLAN.md) and [agent prompt](AGENT_PROMPT.md).
+
 ## Status
 
 Project setup only. The client and agent have not been implemented yet.
