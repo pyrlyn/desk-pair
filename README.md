@@ -14,6 +14,13 @@ DeskPair is an open-source project for controlling one Mac from another over a l
 
 Kotlin Multiplatform for shared code and Kotlin/Native for the macOS client and agent.
 
+## Package boundaries
+
+- Keep shared Kotlin code and the macOS client and agent in separate modules. Each package owns its public API, build and tests; consumers import the API rather than reaching into implementation directories.
+- Keep first-party Zig packages under [`native/zig/`](native/zig/). Consider Zig for measured bottlenecks such as pixel processing, rendering calculations or other compute-heavy work; Kotlin remains the baseline.
+- Use a narrow, documented, versioned C ABI between Zig and Kotlin/Native. Keep each native package independently buildable and testable so it can move to a separate repository without rewriting consumers.
+- Reserve `third_party/` for externally maintained vendored dependencies, not DeskPair's own code.
+
 ## Status
 
 Project setup only. The client and agent have not been implemented yet.
