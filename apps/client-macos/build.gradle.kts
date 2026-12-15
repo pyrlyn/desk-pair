@@ -6,15 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val transportSecurityLibDir =
-    project(":packages:transport-macos").layout.buildDirectory.dir("native-lib")
-
 kotlin {
     macosArm64 {
-        binaries.all {
-            val libPath = transportSecurityLibDir.get().asFile.absolutePath
-            linkerOpts("-L$libPath", "-ldptransportsecurity", "-framework", "Security", "-framework", "Foundation")
-        }
         binaries.executable {
             baseName = "DeskPairClient"
             entryPoint = "dev.pyrlyn.deskpair.client.main"
@@ -40,10 +33,7 @@ kotlin {
 /** Wraps the release executable into `build/app/DeskPair Client.app`. Unsigned; local use only. */
 val assembleApp by tasks.registering(Sync::class) {
     val binary = kotlin.macosArm64().binaries.getExecutable(NativeBuildType.RELEASE)
-    dependsOn(
-        binary.linkTaskProvider,
-        project(":packages:transport-macos").tasks.named("compileDeskpairSecurityLib"),
-    )
+    dependsOn(binary.linkTaskProvider)
     into(layout.buildDirectory.dir("app/DeskPair Client.app/Contents"))
     from(layout.projectDirectory.file("bundle/Info.plist"))
     from(binary.outputFile) {
