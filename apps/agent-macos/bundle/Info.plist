@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleExecutable</key>
+    <string>DeskPairAgent</string>
+    <key>CFBundleIdentifier</key>
+    <string>dev.pyrlyn.deskpair.agent</string>
+    <key>CFBundleName</key>
+    <string>DeskPair Agent</string>
+    <key>CFBundleDisplayName</key>
+    <string>DeskPair Agent</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>27.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>DeskPair Agent lets a Mac you approve on your local network view and control this Mac.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_deskpair._tcp</string>
+    </array>
+</dict>
+</plist>

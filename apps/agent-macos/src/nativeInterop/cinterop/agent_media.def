@@ -1,0 +1,5 @@
+language = Objective-C
+headers = DPAgentMedia.h
+headerFilter = DPAgentMedia.h
+staticLibraries = libdpagentmedia.a
+linkerOpts = -framework AppKit -framework ApplicationServices -framework CoreMedia -framework CoreVideo -framework ScreenCaptureKit -framework VideoToolbox
