@@ -12,8 +12,8 @@ public const val TXT_VERSION_KEY: String = "ver"
 /** Service TXT value for the current handshake / framing rules. */
 public const val TXT_VERSION_VALUE: String = "1"
 
-/** Largest transport-level frame body (before session framing inside). */
-public const val MAX_TRANSPORT_FRAME_BYTES: Int = 1024 * 1024
+/** Largest transport frame: one whole session frame, so a full-size video frame fits. */
+public const val MAX_TRANSPORT_FRAME_BYTES: Int = dev.pyrlyn.deskpair.protocol.Bounds.MAX_FRAME_BYTES + 16
 
 /** P-256 uncompressed point size (0x04 || X || Y). */
 public const val P256_UNCOMPRESSED_PUBLIC_KEY_BYTES: Int = 65

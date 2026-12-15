@@ -188,13 +188,18 @@ private suspend fun handshakeOnSocket(
     }
 
     val peer = Peer(handshake.peerId, handshake.deviceName)
-    val cipher = StreamCipher(handshake.sessionKey)
-    return SecuredLink(peer, EncryptedTcpConnection(socket, cipher, peer))
+    // Each direction gets its own key: with one shared key both sides would encrypt their first
+    // frame with the same keystream.
+    val toServer = directionKey(handshake.sessionKey, "client-to-server")
+    val toClient = directionKey(handshake.sessionKey, "server-to-client")
+    val (sendKey, receiveKey) = if (serverSide) toClient to toServer else toServer to toClient
+    return SecuredLink(peer, EncryptedTcpConnection(socket, StreamCipher(sendKey), StreamCipher(receiveKey), peer))
 }
 
 private class EncryptedTcpConnection(
     private val socket: TcpSocket,
-    private val cipher: FrameCipher,
+    private val sendCipher: FrameCipher,
+    private val receiveCipher: FrameCipher,
     authenticated: Peer,
 ) : Connection {
     override val peer = authenticated.id
@@ -202,20 +207,23 @@ private class EncryptedTcpConnection(
     private var sendCounter = 0L
     private var recvCounter = 0L
     private var closed = false
+    // One socket read can carry several frames; they wait here so none is dropped.
+    private val pending = ArrayDeque<ByteArray>()
+
     override suspend fun send(bytes: ByteArray): Boolean {
         if (closed) return false
-        val sealed = cipher.seal(bytes, sendCounter++)
+        val sealed = sendCipher.seal(bytes, sendCounter++)
         return socket.write(framing.pack(sealed))
     }
 
     override suspend fun receive(): ByteArray? {
         if (closed) return null
         while (true) {
-            val chunk = socket.read() ?: return null
-            for (frame in framing.feed(chunk)) {
-                val plain = cipher.open(frame, recvCounter++)
-                if (plain != null) return plain
+            pending.removeFirstOrNull()?.let { frame ->
+                return receiveCipher.open(frame, recvCounter++) ?: throw TransportException("undecryptable frame")
             }
+            val chunk = socket.read() ?: return null
+            pending.addAll(framing.feed(chunk))
         }
     }
 
@@ -224,6 +232,9 @@ private class EncryptedTcpConnection(
         socket.close()
     }
 }
+
+private fun directionKey(sessionKey: ByteArray, label: String): ByteArray =
+    Sha256.digest(sessionKey + label.encodeToByteArray())
 
 private fun ensureDir(path: String) {
     val fm = NSFileManager.defaultManager
