@@ -161,6 +161,12 @@ public class ClientMachine(
         else -> if (isFileMessage(message)) listOf(Effect.FileMessage(message, payload)) else protocolError("unexpected ${message::class.simpleName}")
     }
 
+    /** The frame reader rejected the peer's bytes; the link cannot be trusted any more. */
+    public fun onProtocolViolation(detail: String): List<Effect> = when (state) {
+        is ClientState.Connecting, is ClientState.AwaitingApproval, is ClientState.Active -> protocolError(detail)
+        else -> emptyList()
+    }
+
     public fun requestCapability(capability: Capability): List<Effect> {
         val s = state as? ClientState.Active ?: return emptyList()
         if (capability in s.capabilities) return emptyList()

@@ -141,6 +141,16 @@ public class HostMachine(
         }
     }
 
+    /** The frame reader rejected the peer's bytes; drop the connection and release any held input. */
+    public fun onProtocolViolation(detail: String): List<Effect> = when (state) {
+        is HostState.AwaitingApproval, is HostState.Active -> protocolError(detail)
+        is HostState.Advertising -> {
+            authenticated = null
+            listOf(Effect.Close)
+        }
+        else -> emptyList()
+    }
+
     /** The local user approved the waiting client. No capability is granted by this alone. */
     public fun approve(): List<Effect> {
         val s = state as? HostState.AwaitingApproval ?: return emptyList()
