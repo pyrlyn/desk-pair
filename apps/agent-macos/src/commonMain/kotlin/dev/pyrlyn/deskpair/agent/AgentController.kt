@@ -85,6 +85,7 @@ public class AgentController(
     private var transfers: FileTransfers? = null
     private var streaming: Long? = null
     private var needKeyframe = true
+    private var announcedLive = false
     private var sequence = 0L
     private var sentDisplays: List<DisplayInfo>? = null
     private var streamNote: String? = null
@@ -196,6 +197,7 @@ public class AgentController(
 
     private fun startStream(displayId: Long) {
         needKeyframe = true
+        announcedLive = false
         stream(StreamStatus(displayId, live = false, pause = StreamPause.STARTING))
         if (!platform.screenRecordingAllowed()) {
             streamNote = "Screen Recording is not allowed for DeskPair Agent"
@@ -215,7 +217,13 @@ public class AgentController(
             StreamPause.PERMISSION_DENIED -> "Screen Recording is not allowed for DeskPair Agent"
             else -> "Screen capture stopped"
         }
-        stream(StreamStatus(displayId, live = pause == null, pause = pause))
+        // Capture running is not enough to call the stream live: the Client drops frames that
+        // arrive before "live", so the first keyframe announces it instead (see onFrame).
+        if (pause != null) {
+            announcedLive = false
+            needKeyframe = true
+            stream(StreamStatus(displayId, live = false, pause = pause))
+        }
         publish()
     }
 
@@ -231,6 +239,10 @@ public class AgentController(
         }
         if (needKeyframe && !f.keyframe) return
         needKeyframe = false
+        if (!announcedLive) {
+            announcedLive = true
+            stream(StreamStatus(displayId, live = true))
+        }
         stream(VideoFrame(displayId, sequence++, VideoCodec.H264, f.keyframe, f.width, f.height, f.micros), f.data)
     }
 

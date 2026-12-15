@@ -127,8 +127,8 @@ class AgentControllerTest {
         say(h, SelectDisplay(7))
         assertEquals(7L, h.platform.streaming)
         val statuses = h.drain().filterIsInstance<StreamStatus>()
-        assertEquals(listOf(StreamPause.STARTING, null), statuses.map { it.pause })
-        assertTrue(statuses.last().live)
+        assertEquals(listOf(StreamPause.STARTING), statuses.map { it.pause }, "capture alone does not make the stream live")
+        assertTrue(!statuses.last().live)
     }
 
     @Test
@@ -144,6 +144,9 @@ class AgentControllerTest {
         h.drain()
         val frames = h.received.filter { it.first is VideoFrame }
         assertEquals(listOf(true, false), frames.map { (it.first as VideoFrame).keyframe })
+        // The Client drops frames until the stream is live, so "live" must come right before the keyframe.
+        val firstFrame = h.received.indexOfFirst { it.first is VideoFrame }
+        assertEquals(StreamStatus(7, live = true), h.received[firstFrame - 1].first)
         assertContentEquals(byteArrayOf(1, 2), frames.first().second)
         h.agent.revoke(Capability.VIEW)
         runCurrent()
