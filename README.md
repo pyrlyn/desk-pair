@@ -25,9 +25,25 @@ Kotlin Multiplatform for shared code and Kotlin/Native for the macOS client and 
 
 Start with the [implementation plan](PLAN.md) and [agent prompt](AGENT_PROMPT.md).
 
+## Build
+
+Requires an Apple Silicon Mac with Xcode and [mise](https://mise.jdx.dev).
+
+```bash
+mise install
+./gradlew check
+```
+
+`check` builds the shared packages for `macosArm64` and runs their tests. They need no privacy permission, second Mac or network.
+
+| Package | What it holds |
+| --- | --- |
+| [`packages/protocol`](packages/protocol/README.md) | Wire models, version negotiation, bounds, frame codec and golden fixtures |
+| [`packages/session`](packages/session/README.md) | Client and host session state machines and a fake transport |
+
 ## Status
 
-Project setup only. The client and agent have not been implemented yet.
+The shared protocol and session packages exist and are tested on a fake transport. The Agent and Client apps, the real transport, capture, input and file transfer are not implemented yet; see `plan/` and `roadmap.md`.
 
 ## License
 
