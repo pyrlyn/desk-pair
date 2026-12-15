@@ -47,7 +47,7 @@ public class VideoView {
         val ok = decoder.decode(payload.toNSData())
         if (!ok) {
             // Logged sparsely: a broken stream fails on every frame.
-            if (failed++ % 300 == 0L) NSLog("DeskPair: video decode failed (%d so far)", failed)
+            if (failed++ % 300 == 0L) NSLog("DeskPair: video decode failed (%ld so far)", failed)
             if (frame.keyframe) waitingForKeyframe = true
         }
     }
