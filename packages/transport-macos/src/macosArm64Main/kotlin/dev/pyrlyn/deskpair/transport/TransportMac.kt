@@ -117,7 +117,7 @@ public actual class HostEndpoint actual constructor(
         if (server != null) return
         server = TcpListen.start(DEFAULT_LISTEN_PORT)
         val port = server!!.port
-        val service = NSNetService("", BONJOUR_SERVICE_TYPE, identity.peer.name, port)
+        val service = NSNetService("local.", BONJOUR_TYPE_FQ, identity.peer.name, port)
         service.publish()
         netService = service
     }
