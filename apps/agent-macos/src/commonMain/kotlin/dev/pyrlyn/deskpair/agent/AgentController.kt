@@ -184,7 +184,7 @@ public class AgentController(
         val canView = active != null && Capability.VIEW in active.capabilities
         if (canView && sentDisplays == null) sendDisplays()
         if (!canView) sentDisplays = null
-        val wanted = if (canView) active?.selectedDisplay?.takeIf { id -> platform.displays().any { it.id == id } } else null
+        val wanted = if (canView) active.selectedDisplay?.takeIf { id -> platform.displays().any { it.id == id } } else null
         if (wanted != streaming) {
             if (streaming != null) platform.stopStream()
             streaming = wanted
