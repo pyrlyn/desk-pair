@@ -17,6 +17,7 @@ import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 import platform.Foundation.NSData
+import platform.Foundation.NSLog
 import platform.Foundation.create
 import platform.posix.memcpy
 
@@ -33,13 +34,22 @@ public class VideoView {
         if (bgra != null && width > 0 && height > 0) _picture.value = toImage(bgra, width, height)
     }
 
+    private var received = 0L
+    private var failed = 0L
+
     public fun onFrame(frame: VideoFrame, payload: ByteArray) {
+        received++
+        if (received == 1L) NSLog("DeskPair: first video frame, keyframe=%d bytes=%d", if (frame.keyframe) 1 else 0, payload.size)
         if (frame.codec != VideoCodec.H264) return
         // A delta frame without its keyframe would decode into garbage or nothing.
         if (waitingForKeyframe && !frame.keyframe) return
         waitingForKeyframe = false
         val ok = decoder.decode(payload.toNSData())
-        if (!ok && frame.keyframe) waitingForKeyframe = true
+        if (!ok) {
+            // Logged sparsely: a broken stream fails on every frame.
+            if (failed++ % 300 == 0L) NSLog("DeskPair: video decode failed (%d so far)", failed)
+            if (frame.keyframe) waitingForKeyframe = true
+        }
     }
 
     /** A new stream or session: the old picture must not be shown as the current screen. */
