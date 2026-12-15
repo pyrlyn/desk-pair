@@ -255,10 +255,14 @@ private fun decodeHex(hex: String): ByteArray =
 /** A failed publish leaves the Agent invisible on Bonjour; the log is the only place that says why. */
 private class PublishLog : NSObject(), NSNetServiceDelegateProtocol {
     override fun netServiceDidPublish(sender: NSNetService) {
-        NSLog("DeskPair: Bonjour service published as %@", sender.name)
+        logLine("DeskPair: Bonjour service published as ${sender.name}")
     }
 
     override fun netService(sender: NSNetService, didNotPublish: Map<Any?, *>) {
-        NSLog("DeskPair: Bonjour publish failed: %@", didNotPublish.toString())
+        logLine("DeskPair: Bonjour publish failed: $didNotPublish")
     }
 }
+
+// A Kotlin String is not an Objective-C object in a variadic call, so "%@" crashes NSLog;
+// the text goes in as the format instead, with "%" escaped because the service name is remote-visible input.
+private fun logLine(text: String) = NSLog(text.replace("%", "%%"))
