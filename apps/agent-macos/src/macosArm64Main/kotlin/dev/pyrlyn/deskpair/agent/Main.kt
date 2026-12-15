@@ -83,9 +83,7 @@ public fun main() {
         override fun screenRecording() = DPMedia.screenRecordingAllowed()
         override fun accessibility() = DPMedia.accessibilityAllowedPrompting(false)
         override fun requestScreenRecording() = DPMedia.requestScreenRecording()
-        override fun requestAccessibility() {
-            DPMedia.accessibilityAllowedPrompting(true)
-        }
+        override fun requestAccessibility() = DPMedia.requestAccessibility()
     }
     scope.launch {
         // The Compose window appears a moment after Window() returns.

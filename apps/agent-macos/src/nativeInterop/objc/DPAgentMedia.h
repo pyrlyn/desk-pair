@@ -29,9 +29,11 @@ typedef void (^DPStatusHandler)(DPStreamState state);
 @interface DPMedia : NSObject
 + (NSArray<DPDisplay *> *)displays;
 + (BOOL)screenRecordingAllowed;
-/// Shows the system prompt once; the user grants it in System Settings.
+/// The first call shows the system prompt; later calls open the pane, where the user grants it.
 + (void)requestScreenRecording;
 + (BOOL)accessibilityAllowedPrompting:(BOOL)prompt;
+/// Same as requestScreenRecording, for Accessibility.
++ (void)requestAccessibility;
 @end
 
 /// Captures one display with ScreenCaptureKit and encodes it with VideoToolbox.
