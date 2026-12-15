@@ -1,6 +1,5 @@
 package dev.pyrlyn.deskpair.transport
 
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -9,8 +8,6 @@ import kotlinx.coroutines.runBlocking
 
 /** Single-machine loopback on 127.0.0.1; not two-Mac acceptance. */
 class LoopbackHandshakeTest {
-    // BLOCKED: SecKeyCreateRandomKey attributes NSDictionary interop throws ClassCastException in Kotlin/Native tests.
-    @Ignore
     @Test
     fun handshakeOverTcp() = runBlocking {
         val hostId = TransportIdentity.loadOrCreate("/tmp/deskpair-transport-test-host", "Host")

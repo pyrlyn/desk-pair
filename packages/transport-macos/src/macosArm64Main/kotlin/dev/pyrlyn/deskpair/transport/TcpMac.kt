@@ -3,6 +3,7 @@
 package dev.pyrlyn.deskpair.transport
 
 import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
@@ -107,8 +108,6 @@ internal object TcpListen {
     }
 }
 
-private typealias IntVar = kotlinx.cinterop.IntVar
-
 private fun htons(port: Int): UShort {
     val p = port and 0xFFFF
     return (((p and 0xFF) shl 8) or ((p shr 8) and 0xFF)).toUShort()
@@ -128,5 +127,13 @@ private fun inetAddr(dotted: String): UInt {
         require(octet <= 255u)
         addr = (addr shl 8) or octet
     }
-    return addr
+    return htonl(addr)
+}
+
+private fun htonl(hostOrder: UInt): UInt {
+    val value = hostOrder and 0xFFFF_FFFFu
+    return ((value and 0xFFu) shl 24) or
+        ((value shr 8) and 0xFFu shl 16) or
+        ((value shr 16) and 0xFFu shl 8) or
+        (value shr 24)
 }

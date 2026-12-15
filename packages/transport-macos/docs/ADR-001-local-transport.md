@@ -10,7 +10,7 @@ DeskPair sessions run over the local network without Internet access. Discovery 
 
 Constraints:
 
-- No new third-party cryptography libraries; use Apple frameworks via Kotlin/Native `platform.*` bindings and linker frameworks.
+- No new third-party cryptography libraries; use Apple frameworks through a **first-party ObjC/C bridge** (see [security-wrapper.md](security-wrapper.md)) because Kotlin/Native cannot pass `NSDictionary` into `SecKey*` APIs without `ClassCastException`.
 - Keep the public API behind the existing [`Connection`] contract in `packages/session` so fake-transport tests stay valid.
 - Refuse silent identity change; client pins pairings in a persistent trust store keyed by how the user picked the host.
 
@@ -30,7 +30,7 @@ Constraints:
 
 ### Wire handshake (before session frames)
 
-1. **TCP** over `NWConnection` / `NWListener` (Network.framework).
+1. **TCP** on port **9847** via BSD sockets (`posix`); Bonjour publish uses `NSNetService`.
 2. Plaintext **transport handshake** (version 1):
    - Client sends `ClientHello`: peer id, name, ephemeral P-256 public key, ECDSA signature.
    - Server sends `ServerHello`: same fields; signature covers both ephemeral public keys and both peer ids.
@@ -38,7 +38,7 @@ Constraints:
 3. **ECDH** (`SecKeyCopyKeyExchangeResult`, algorithm `ecdhKeyExchangeStandard`) on the ephemeral keys → 32-byte shared secret.
 4. **Stream encryption** on all following bytes (length-prefixed frames; monotonic counter mixed into a SHA-256 keystream — see `StreamCipher` in T3).
 
-This is **not TLS**. T3 uses Security.framework for P-256 sign/ECDH and a small in-repo SHA-256 keystream to avoid brittle CommonCrypto cinterop in Kotlin/Native library targets. **Trade-off:** this is weaker than AES-GCM until a follow-up wires CommonCrypto or Network TLS; acceptable for early M1 on a dedicated LAN port.
+This is **not TLS**. T3 uses `DPTransportSecurity` (Security.framework) for P-256 sign/verify/ECDH and a small in-repo SHA-256 keystream (`StreamCipher`). **Trade-off:** weaker than AES-GCM until a follow-up; acceptable for early M1 on a dedicated LAN port.
 
 ### Trust store
 

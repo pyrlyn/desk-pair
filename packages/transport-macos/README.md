@@ -12,7 +12,7 @@ macOS local discovery and authenticated encrypted transport for DeskPair (M1). B
 | `FileTrustStore` | Persistent [`TrustStore`] for pairing pins. |
 | `DiscoveredHost` | Hint for the UI: display name, Bonjour key, resolver endpoint. |
 
-See [ADR-001](docs/ADR-001-local-transport.md) for handshake bytes, crypto choices and trade-offs.
+See [ADR-001](docs/ADR-001-local-transport.md) for handshake bytes and [security-wrapper.md](docs/security-wrapper.md) for the Security.framework bridge (why it exists, ownership, errors).
 
 ## Enable and disable (Agent)
 
@@ -37,7 +37,7 @@ Manual entry when Bonjour is blocked: `ManualTarget(host, port)` with the same h
 ```
 
 - `commonTest`: handshake codec and signatures with fixed test keys (simulation).
-- `macosArm64Test`: optional loopback TCP between two endpoints on `127.0.0.1` (single-machine evidence).
+- `macosArm64Test`: loopback TCP on `127.0.0.1:9847` — handshake, approved pairing, rejection, and identity-change refusal (`HostEndpoint` + in-process `HostMachine` as Agent stand-in; **single-machine loopback evidence**).
 
 ## Limitations (T3)
 
