@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSLog
 import platform.Foundation.NSNetService
 import platform.Foundation.NSNetServiceBrowser
 import platform.Foundation.NSNetServiceBrowserDelegateProtocol
@@ -104,6 +105,7 @@ public actual class HostEndpoint actual constructor(
 ) {
     private var server: TcpServer? = null
     private var netService: NSNetService? = null
+    private val publishLog = PublishLog()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     public actual fun setAdvertising(enabled: Boolean) {
@@ -118,6 +120,7 @@ public actual class HostEndpoint actual constructor(
         server = TcpListen.start(DEFAULT_LISTEN_PORT)
         val port = server!!.port
         val service = NSNetService("local.", BONJOUR_TYPE_FQ, identity.peer.name, port)
+        service.delegate = publishLog
         service.publish()
         netService = service
     }
@@ -248,3 +251,14 @@ private fun encodeHex(bytes: ByteArray): String =
 
 private fun decodeHex(hex: String): ByteArray =
     HandshakeCodec.hexToBytes(hex)
+
+/** A failed publish leaves the Agent invisible on Bonjour; the log is the only place that says why. */
+private class PublishLog : NSObject(), NSNetServiceDelegateProtocol {
+    override fun netServiceDidPublish(sender: NSNetService) {
+        NSLog("DeskPair: Bonjour service published as %@", sender.name)
+    }
+
+    override fun netService(sender: NSNetService, didNotPublish: Map<Any?, *>) {
+        NSLog("DeskPair: Bonjour publish failed: %@", didNotPublish.toString())
+    }
+}
