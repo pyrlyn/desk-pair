@@ -1,0 +1,5 @@
+language = Objective-C
+headers = DPClientMedia.h
+headerFilter = DPClientMedia.h
+staticLibraries = libdpclientmedia.a
+linkerOpts = -framework AppKit -framework CoreMedia -framework CoreVideo -framework VideoToolbox

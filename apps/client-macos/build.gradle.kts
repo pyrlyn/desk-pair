@@ -6,8 +6,22 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val compileClientMedia = objcStaticLibrary("dpclientmedia")
+val nativeLibPath = objcLibraryDir().absolutePath
+
 kotlin {
     macosArm64 {
+        compilations.getByName("main") {
+            cinterops {
+                val clientMedia by creating {
+                    defFile(project.layout.projectDirectory.file("src/nativeInterop/cinterop/client_media.def"))
+                    includeDirs(project.layout.projectDirectory.dir("src/nativeInterop/objc"))
+                    packageName("deskpair.client.media")
+                    extraOpts("-libraryPath", nativeLibPath)
+                    tasks.named(interopProcessingTaskName) { dependsOn(compileClientMedia) }
+                }
+            }
+        }
         binaries.executable {
             baseName = "DeskPairClient"
             entryPoint = "dev.pyrlyn.deskpair.client.main"
@@ -17,6 +31,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":packages:session"))
+            implementation(project(":packages:files"))
+            implementation(project(":apps:shared-macos"))
             implementation(project(":packages:transport-macos"))
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

@@ -2,6 +2,11 @@
 
 package dev.pyrlyn.deskpair.client
 
+import deskpair.client.media.DPKeyboard
+import dev.pyrlyn.deskpair.desktop.FileActions
+import dev.pyrlyn.deskpair.desktop.diskTransfers
+import dev.pyrlyn.deskpair.desktop.offerPaths
+import dev.pyrlyn.deskpair.desktop.receiveDirectory
 import dev.pyrlyn.deskpair.transport.ClientEndpoint
 import dev.pyrlyn.deskpair.transport.DEFAULT_LISTEN_PORT
 import dev.pyrlyn.deskpair.transport.DiscoveredHost
@@ -11,50 +16,60 @@ import dev.pyrlyn.deskpair.transport.ManualTarget
 import dev.pyrlyn.deskpair.transport.TransportIdentity
 import dev.pyrlyn.deskpair.transport.discoveredTarget
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSHost
 import platform.posix.getenv
 import kotlinx.cinterop.toKString
 
-public fun startClient(scope: CoroutineScope, clock: () -> Long): ClientController {
+/** The running Client: its controller and what the screens need from this Mac. */
+public class ClientRuntime(public val controller: ClientController, public val deps: ClientDeps)
+
+public fun startClient(scope: CoroutineScope, clock: () -> Long): ClientRuntime {
     val support = appSupportDir()
     val deviceName = NSHost.currentHost().localizedName ?: "This Mac"
     val identity = TransportIdentity.loadOrCreate("$support/identity", deviceName)
     val trust = FileTrustStore("$support/trust.tsv")
     val sim = SimulatedHost(scope, clock, identity.peer.id)
     val transport = ClientEndpoint(identity)
-    var simulated = sim.entries()
+    val video = VideoView()
     var discovered = emptyList<DiscoveredHost>()
-    fun merge(): List<HostEntry> {
-        val net = discovered.map { host ->
-            val target = discoveredTarget(host)
-            HostEntry(target, "Bonjour on the local network") {
-                transport.connectDiscovered(host).connection
-            }
+    fun merge(): List<HostEntry> = discovered.map { host ->
+        HostEntry(discoveredTarget(host), "Found on the local network") {
+            transport.connectDiscovered(host).connection
         }
-        return net + simulated
-    }
-    val controller = ClientController(scope, identity.peer, trust, clock, merge())
-    val discovery = HostDiscovery { hosts ->
+    } + sim.entries()
+    val controller = ClientController(
+        scope, identity.peer, trust, clock, merge(),
+        onVideo = video::onFrame,
+        onStreamReset = video::reset,
+        newTransfers = { send -> diskTransfers(isClient = true, send) },
+    )
+    HostDiscovery { hosts ->
         discovered = hosts
         controller.updateHosts(merge())
+    }.start()
+
+    val input = InputForwarder(controller, clock)
+    DPKeyboard.installHandler { keyCode, pressed, flags -> input.key(keyCode.toInt(), pressed, flags.toLong()) }
+    DPKeyboard.onResignActive { input.leave() }
+
+    val files = object : FileActions {
+        override fun send(paths: List<String>) = controller.sendFiles { offerPaths(it, paths) }
+        override fun accept(id: Long) = controller.acceptFile(id)
+        override fun decline(id: Long) = controller.declineFile(id)
+        override fun cancel(id: Long) = controller.cancelFile(id)
     }
-    discovery.start()
-    scope.launch {
-        // Optional loopback row for a local Agent test harness on this Mac.
-        val loopback = HostEntry(
-            dev.pyrlyn.deskpair.session.HostTarget(
-                "manual:127.0.0.1:$DEFAULT_LISTEN_PORT",
-                "Local Agent (127.0.0.1)",
-            ),
-            "Manual · same Mac only",
-        ) {
-            transport.connectManual(ManualTarget("127.0.0.1", DEFAULT_LISTEN_PORT)).connection
+    val connectAddress = { text: String ->
+        manualTarget(text)?.let { target ->
+            controller.connect(
+                HostEntry(target.toHostTarget(target.hostname), "Typed address") {
+                    transport.connectManual(target).connection
+                },
+            )
         }
-        controller.updateHosts(listOf(loopback) + merge())
+        Unit
     }
-    return controller
+    return ClientRuntime(controller, ClientDeps(video.picture, input, files, receiveDirectory(), connectAddress))
 }
 
 private fun appSupportDir(): String {

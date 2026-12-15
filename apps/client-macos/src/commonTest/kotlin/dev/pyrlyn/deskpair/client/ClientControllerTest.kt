@@ -46,7 +46,8 @@ class ClientControllerTest {
         val active = assertIs<ClientState.Active>(c.session())
         assertTrue(active.canView && !active.canControl)
         assertEquals(listOf(SimulatedHost.SIMULATED_DISPLAY), active.displays)
-        assertEquals(StreamView.None, active.stream)
+        // The first display is selected without a click, so the stream starts right away.
+        assertEquals(StreamView.Paused(SimulatedHost.SIMULATED_DISPLAY.id, dev.pyrlyn.deskpair.protocol.StreamPause.STARTING), active.stream)
         assertEquals("View only: input is not sent", modeLabel(active))
 
         c.request(Capability.CONTROL)
