@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
@@ -168,8 +168,9 @@ private fun ColumnScope.ActiveSession(s: ClientState.Active, ui: ClientUi, contr
         OutlinedButton(onClick = controller::disconnect) { Text("Disconnect") }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(modeLabel(s), fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.weight(1f))
+        // The label takes what the buttons leave: measured first, it would squeeze them to zero
+        // width, and their text, wrapped a letter per line, would push the picture off the window.
+        Text(modeLabel(s), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
         CapabilityButton("Request view", Capability.VIEW, s, ui.requested, controller)
         CapabilityButton("Request control", Capability.CONTROL, s, ui.requested, controller)
         CapabilityButton("Allow sending files", Capability.FILES_TO_HOST, s, ui.requested, controller)
@@ -219,7 +220,8 @@ private fun ColumnScope.Viewport(s: ClientState.Active, deps: ClientDeps) {
     val picture by deps.picture.collectAsState()
     Text("${display.name} · ${display.widthPoints}×${display.heightPoints} pt")
     // The frame keeps the host display's aspect ratio; letterboxing fills the rest.
-    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+    // Clipped so that a window too short for the picture never draws it over the controls.
+    Box(Modifier.fillMaxWidth().weight(1f).clipToBounds(), contentAlignment = Alignment.Center) {
         var size by remember { mutableStateOf(IntSize.Zero) }
         Box(
             Modifier
