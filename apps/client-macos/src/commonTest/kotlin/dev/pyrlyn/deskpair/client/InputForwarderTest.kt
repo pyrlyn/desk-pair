@@ -157,7 +157,7 @@ class InputForwarderTest {
 
     @Test
     fun addressesAreParsedStrictly() {
-        assertEquals(dev.pyrlyn.deskpair.transport.ManualTarget("192.168.64.18", 9847), manualTarget("192.168.64.18"))
+        assertEquals(dev.pyrlyn.deskpair.transport.ManualTarget("192.0.2.10", 9847), manualTarget("192.0.2.10"))
         assertEquals(dev.pyrlyn.deskpair.transport.ManualTarget("studio.local", 1234), manualTarget(" studio.local:1234 "))
         assertEquals(null, manualTarget("studio.local:99999"))
         assertEquals(null, manualTarget("two words"))
