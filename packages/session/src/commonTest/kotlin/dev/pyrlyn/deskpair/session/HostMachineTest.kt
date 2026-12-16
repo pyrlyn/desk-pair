@@ -73,7 +73,14 @@ class HostMachineTest {
     fun denyEndsTheRequest() {
         waiting()
         assertEquals(listOf(SessionEnd(ErrorCode.DENIED)), sent(host.deny()))
-        assertEquals(EndReason.Local, (host.state as HostState.Ended).reason)
+        assertEquals(EndReason.Denied, (host.state as HostState.Ended).reason)
+    }
+
+    @Test
+    fun endingAWaitingRequestDeclinesIt() {
+        waiting()
+        assertEquals(listOf(SessionEnd(ErrorCode.DENIED)), sent(host.endSession()))
+        assertEquals(EndReason.Denied, (host.state as HostState.Ended).reason)
     }
 
     @Test

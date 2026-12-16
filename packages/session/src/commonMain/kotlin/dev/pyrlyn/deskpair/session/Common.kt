@@ -51,6 +51,8 @@ public sealed interface EndReason {
     /** This side ended it. */
     public data object Local : EndReason
     public data object PeerEnded : EndReason
+
+    /** The request was declined: by this side on the host, by the host on the client. */
     public data object Denied : EndReason
     public data object ApprovalExpired : EndReason
     public data object Busy : EndReason

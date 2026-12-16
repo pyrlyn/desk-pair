@@ -164,7 +164,7 @@ public class HostMachine(
 
     public fun deny(): List<Effect> {
         if (state !is HostState.AwaitingApproval) return emptyList()
-        return finish(EndReason.Local, SessionEnd(ErrorCode.DENIED))
+        return finish(EndReason.Denied, SessionEnd(ErrorCode.DENIED))
     }
 
     public fun grant(capability: Capability): List<Effect> {
@@ -185,7 +185,7 @@ public class HostMachine(
 
     /** The local user ends the session; works whatever the client does. */
     public fun endSession(): List<Effect> = when (state) {
-        is HostState.AwaitingApproval -> finish(EndReason.Local, SessionEnd(ErrorCode.DENIED))
+        is HostState.AwaitingApproval -> finish(EndReason.Denied, SessionEnd(ErrorCode.DENIED))
         is HostState.Active -> finish(EndReason.Local, SessionEnd(ErrorCode.HOST_ENDED))
         else -> emptyList()
     }
