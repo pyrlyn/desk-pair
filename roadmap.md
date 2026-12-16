@@ -3,8 +3,10 @@
 Approved work not yet in `plan/`.
 
 - Agent app shell (Agent work stream).
-- `packages/transport-macos`: Bonjour discovery and an authenticated, encrypted local transport with explicit pairing (M1).
-- Client: wire the real transport and Bonjour host list into the app shell from T2 (M1).
+- Bonjour browse in `HostDiscovery` (NSNetServiceBrowser delegate interop; publish works, browse is stubbed in T3).
+- Stronger transport cipher (AES-GCM via CommonCrypto) and Keychain-backed long-term keys.
+- Loopback / live handshake test enabled after SecKey `NSDictionary` interop is fixed (see T3 PR notes).
+- Agent: wire `HostEndpoint` into a runnable app and approve/deny pairing UI (M1).
 - Client: one selected display with correct aspect ratio, separate view-only and control states, no stale frame shown as live (M2).
 - Client: mouse and keyboard mapping through scale, Retina, letterboxing and display change; release held input on focus or session loss (M3).
 - `packages/files` and Client file transfer in both directions with progress, cancel, collision and low-space outcomes (M4).

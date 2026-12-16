@@ -62,7 +62,7 @@ public fun App(controller: ClientController) {
 private fun HostList(hosts: List<HostEntry>, onConnect: (HostEntry) -> Unit) {
     Text("Hosts", style = MaterialTheme.typography.headlineSmall)
     Text(
-        "Simulated hosts only: nothing leaves this Mac. Real discovery on the local network comes with the transport.",
+        "Simulated hosts stay on this Mac. Bonjour hosts and the manual row use the encrypted transport when you connect.",
         style = MaterialTheme.typography.bodyMedium,
     )
     if (hosts.isEmpty()) {

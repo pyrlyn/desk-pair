@@ -54,6 +54,12 @@ public class ClientController(
     private val _ui = MutableStateFlow(ClientUi(hosts, null))
     public val ui: StateFlow<ClientUi> = _ui.asStateFlow()
 
+    /** Refreshes the host list (for example when Bonjour results change). Ignored during an active session. */
+    public fun updateHosts(hosts: List<HostEntry>) {
+        if (machine != null && machine?.state !is ClientState.Ended) return
+        _ui.value = _ui.value.copy(hosts = hosts)
+    }
+
     private var machine: ClientMachine? = null
     private var target: HostTarget? = null
     private var outbox: Channel<Effect>? = null

@@ -20,4 +20,5 @@ dependencyResolutionManagement {
 
 include(":packages:protocol")
 include(":packages:session")
+include(":packages:transport-macos")
 include(":apps:client-macos")

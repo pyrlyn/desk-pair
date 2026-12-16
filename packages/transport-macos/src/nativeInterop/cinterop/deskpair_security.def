@@ -1,0 +1,3 @@
+headers = DPTransportSecurity.h
+headerFilter = DPTransportSecurity.h
+compilerOpts = -I../objc

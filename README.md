@@ -40,11 +40,12 @@ mise install
 | --- | --- |
 | [`packages/protocol`](packages/protocol/README.md) | Wire models, version negotiation, bounds, frame codec and golden fixtures |
 | [`packages/session`](packages/session/README.md) | Client and host session state machines and a fake transport |
-| [`apps/client-macos`](apps/client-macos/README.md) | DeskPair Client app shell (Compose), running against simulated hosts |
+| [`packages/transport-macos`](packages/transport-macos/README.md) | Local TCP transport, pairing handshake, trust store; Bonjour publish |
+| [`apps/client-macos`](apps/client-macos/README.md) | DeskPair Client app shell (Compose), simulated hosts plus transport rows |
 
 ## Status
 
-The shared protocol and session packages exist and are tested on a fake transport. The Client is an app shell that runs against simulated hosts. The Agent app, the real transport, capture, input and file transfer are not implemented yet; see `plan/` and `roadmap.md`.
+The shared protocol and session packages exist and are tested on a fake transport. The Client app shell lists simulated hosts plus manual/transport rows backed by `packages/transport-macos`. The Agent app, capture, input and file transfer are not implemented yet; see `plan/` and `roadmap.md`.
 
 ## License
 
