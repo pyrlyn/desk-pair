@@ -65,8 +65,29 @@ class PosixFilesTest {
     }
 
     @Test
+    fun partLeftByACrashedReceiverDoesNotBlockTheName() {
+        DirectoryReceiveFolder(dir)
+        // A receiver killed mid-transfer leaves its part behind: the old fixed name and a dead pid.
+        system("printf x > '$dir/.d.txt.deskpair-part'")
+        system("printf x > '$dir/.e.txt.$DEAD_PID.deskpair-part'")
+        val live = ".f.txt.${getpid()}.deskpair-part"
+        system("printf x > '$dir/$live'")
+        val folder = DirectoryReceiveFolder(dir)
+        assertEquals(0, system("test ! -e '$dir/.d.txt.deskpair-part' && test ! -e '$dir/.e.txt.$DEAD_PID.deskpair-part'"))
+        assertEquals(0, system("test -e '$dir/$live'"), "a running receiver's part is kept")
+        val file = folder.create("e.txt")!!
+        file.write(byteArrayOf(7))
+        assertEquals(FileOutcome.COMPLETED, file.publish())
+    }
+
+    @Test
     fun directoriesAreNotSources() {
         DirectoryReceiveFolder(dir)
         assertEquals(null, PosixFileSource.open(dir))
+    }
+
+    private companion object {
+        // macOS pids stay below PID_MAX (99999), so no process can hold this one.
+        const val DEAD_PID = 999_999
     }
 }

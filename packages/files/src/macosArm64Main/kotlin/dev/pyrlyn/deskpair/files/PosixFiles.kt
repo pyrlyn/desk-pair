@@ -13,7 +13,9 @@ import kotlinx.cinterop.free
 import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.nativeHeap
+import kotlinx.cinterop.pointed
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import platform.CoreCrypto.CC_SHA256_CTX
 import platform.CoreCrypto.CC_SHA256_DIGEST_LENGTH
@@ -21,16 +23,22 @@ import platform.CoreCrypto.CC_SHA256_Final
 import platform.CoreCrypto.CC_SHA256_Init
 import platform.CoreCrypto.CC_SHA256_Update
 import platform.posix.EEXIST
+import platform.posix.ESRCH
 import platform.posix.FILE
 import platform.posix.F_OK
 import platform.posix.access
+import platform.posix.closedir
 import platform.posix.errno
 import platform.posix.fclose
 import platform.posix.fopen
 import platform.posix.fread
 import platform.posix.fwrite
+import platform.posix.getpid
+import platform.posix.kill
 import platform.posix.link
 import platform.posix.mkdir
+import platform.posix.opendir
+import platform.posix.readdir
 import platform.posix.stat
 import platform.osx.statfs
 import platform.posix.unlink
@@ -94,6 +102,28 @@ public class PosixFileSource private constructor(
 public class DirectoryReceiveFolder(private val directory: String) : ReceiveFolder {
     init {
         mkdir(directory, 0x1EDu)
+        sweepDeadParts()
+    }
+
+    /**
+     * A receiver that is killed cannot discard its part, and the exclusive create would then refuse
+     * that name for good. Parts carry their receiver's pid, so only those whose process is gone are
+     * removed; the Client and the Agent may share this folder on one Mac.
+     */
+    private fun sweepDeadParts() {
+        val dir = opendir(directory) ?: return
+        try {
+            while (true) {
+                val entry = readdir(dir) ?: break
+                val name = entry.pointed.d_name.toKString()
+                if (!name.startsWith(".") || !name.endsWith(PART_SUFFIX)) continue
+                val owner = name.removeSuffix(PART_SUFFIX).substringAfterLast('.').toIntOrNull()
+                // A part without a pid comes from a build before pids were added and has no owner left.
+                if (owner == null || (kill(owner, 0) != 0 && errno == ESRCH)) unlink("$directory/$name")
+            }
+        } finally {
+            closedir(dir)
+        }
     }
 
     override fun freeBytes(): Long = memScoped {
@@ -104,7 +134,7 @@ public class DirectoryReceiveFolder(private val directory: String) : ReceiveFold
     override fun exists(name: String): Boolean = access("$directory/$name", F_OK) == 0
 
     override fun create(name: String): IncomingFile? {
-        val part = "$directory/.$name.deskpair-part"
+        val part = "$directory/.$name.${getpid()}$PART_SUFFIX"
         val f = fopen(part, "wxb") ?: return null
         return PartFile(f, part, "$directory/$name")
     }
@@ -136,3 +166,5 @@ public class DirectoryReceiveFolder(private val directory: String) : ReceiveFold
         }
     }
 }
+
+private const val PART_SUFFIX = ".deskpair-part"
