@@ -40,6 +40,10 @@ kotlin {
         }
         macosArm64Main.dependencies {
             implementation(project(":packages:transport-macos"))
+            // The permissions guide reaches macOS through Natigen macOS; see MacPermissions.kt.
+            implementation(libs.natigen.macos.appkit)
+            implementation(libs.natigen.macos.corefoundation)
+            implementation(libs.natigen.macos.coregraphics)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
