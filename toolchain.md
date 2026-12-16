@@ -6,6 +6,7 @@
 | Gradle 9.9.4 | Gradle wrapper (also pinned in `mise.toml`) | Build | https://github.com/gradle/gradle |
 | Kotlin 2.5.0 | Gradle plugin (`gradle/libs.versions.toml`) | Kotlin Multiplatform and Kotlin/Native for macOS | https://github.com/JetBrains/kotlin |
 | Xcode 27.2 | App Store | macOS SDK and linker for Kotlin/Native | https://developer.apple.com/xcode/ |
+| Lume 0.11.0 | Install script from the Lume repository (not in the mise registry) | macOS guest VM for live acceptance (`docs/lume-acceptance.md`) | https://github.com/trycua/cua/tree/main/libs/lume |
 
 ## Gradle (Maven Central)
 
