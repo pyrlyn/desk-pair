@@ -45,7 +45,7 @@ mise install
 
 ## Status
 
-The shared protocol and session packages exist and are tested on a fake transport. The Client app shell lists simulated hosts plus manual/transport rows backed by `packages/transport-macos`. The Agent app, capture, input and file transfer are not implemented yet; see `plan/` and `roadmap.md`.
+The shared protocol, session and files packages are tested on a fake transport. `apps/agent-macos` shares the screen, mouse, keyboard and files with an approved Client, and `apps/client-macos` finds Agents over Bonjour or by address. The whole flow was proven live with the Agent in a Lume macOS VM ([how](docs/lume-acceptance.md), [why](docs/adr/0001-lume-vm-acceptance.md)). A round with two physical Macs and the stronger transport cipher are still open; see `plan/` and `roadmap.md`.
 
 ## License
 
