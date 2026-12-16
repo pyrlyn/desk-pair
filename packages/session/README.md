@@ -15,6 +15,7 @@ Shared Kotlin session logic for DeskPair: client and host state machines, identi
 - Revoked control, a lost or silent link, and the end of a session all release held input on the host.
 - The client shows frames only while the stream for the selected display is live.
 - A bad or incompatible hello drops only that connection; the host keeps advertising.
+- Broken framing (`onProtocolViolation`) ends the session like any other protocol error and releases held input on the host.
 
 Fake transport tests are simulations. They do not prove discovery, encryption or behaviour on a real LAN.
 

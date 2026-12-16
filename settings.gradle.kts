@@ -11,8 +11,13 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         mavenCentral()
+        // Compose Multiplatform depends on AndroidX libraries published only there.
+        google {
+            content { includeGroupByRegex("androidx\\..*") }
+        }
     }
 }
 
 include(":packages:protocol")
 include(":packages:session")
+include(":apps:client-macos")
