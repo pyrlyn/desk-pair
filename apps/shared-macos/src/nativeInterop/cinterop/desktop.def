@@ -1,0 +1,5 @@
+language = Objective-C
+headers = DPDesktop.h
+headerFilter = DPDesktop.h
+staticLibraries = libdpdesktop.a
+linkerOpts = -framework AppKit

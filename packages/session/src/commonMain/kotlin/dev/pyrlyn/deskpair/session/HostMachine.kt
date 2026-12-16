@@ -4,6 +4,7 @@ import dev.pyrlyn.deskpair.protocol.Capability
 import dev.pyrlyn.deskpair.protocol.CapabilityChanged
 import dev.pyrlyn.deskpair.protocol.CapabilityRequest
 import dev.pyrlyn.deskpair.protocol.ClientHello
+import dev.pyrlyn.deskpair.protocol.DisplayList
 import dev.pyrlyn.deskpair.protocol.ErrorCode
 import dev.pyrlyn.deskpair.protocol.FileOffer
 import dev.pyrlyn.deskpair.protocol.HostHello
@@ -16,6 +17,8 @@ import dev.pyrlyn.deskpair.protocol.ReleaseAllInput
 import dev.pyrlyn.deskpair.protocol.SelectDisplay
 import dev.pyrlyn.deskpair.protocol.SessionAccepted
 import dev.pyrlyn.deskpair.protocol.SessionEnd
+import dev.pyrlyn.deskpair.protocol.StreamStatus
+import dev.pyrlyn.deskpair.protocol.VideoFrame
 import dev.pyrlyn.deskpair.protocol.FileDecline
 import dev.pyrlyn.deskpair.protocol.FileOutcome
 
@@ -161,7 +164,7 @@ public class HostMachine(
 
     public fun deny(): List<Effect> {
         if (state !is HostState.AwaitingApproval) return emptyList()
-        return finish(EndReason.Local, SessionEnd(ErrorCode.DENIED))
+        return finish(EndReason.Denied, SessionEnd(ErrorCode.DENIED))
     }
 
     public fun grant(capability: Capability): List<Effect> {
@@ -182,7 +185,7 @@ public class HostMachine(
 
     /** The local user ends the session; works whatever the client does. */
     public fun endSession(): List<Effect> = when (state) {
-        is HostState.AwaitingApproval -> finish(EndReason.Local, SessionEnd(ErrorCode.DENIED))
+        is HostState.AwaitingApproval -> finish(EndReason.Denied, SessionEnd(ErrorCode.DENIED))
         is HostState.Active -> finish(EndReason.Local, SessionEnd(ErrorCode.HOST_ENDED))
         else -> emptyList()
     }
@@ -191,6 +194,18 @@ public class HostMachine(
         require(isFileMessage(message)) { "not a file message" }
         val s = state as? HostState.Active ?: return emptyList()
         if (message is FileOffer && Capability.FILES_TO_CLIENT !in s.capabilities) return emptyList()
+        return listOf(Effect.Send(message, payload))
+    }
+
+    /**
+     * Display list, stream status or a video frame for the client. Pixels leave the host only
+     * while view is granted, so a revocation stops the stream even if capture lags behind.
+     */
+    public fun sendStream(message: Message, payload: ByteArray = ByteArray(0)): List<Effect> {
+        require(message is DisplayList || message is StreamStatus || message is VideoFrame) { "not a stream message" }
+        val s = state as? HostState.Active ?: return emptyList()
+        if (Capability.VIEW !in s.capabilities) return emptyList()
+        if (message is VideoFrame && message.displayId != s.selectedDisplay) return emptyList()
         return listOf(Effect.Send(message, payload))
     }
 

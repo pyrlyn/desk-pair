@@ -1,20 +1,22 @@
 package dev.pyrlyn.deskpair.client
 
 import dev.pyrlyn.deskpair.protocol.Capability
-import dev.pyrlyn.deskpair.protocol.Decoded
-import dev.pyrlyn.deskpair.protocol.FrameReader
-import dev.pyrlyn.deskpair.protocol.Wire
+import dev.pyrlyn.deskpair.files.FileTransfers
+import dev.pyrlyn.deskpair.files.Transfer
+import dev.pyrlyn.deskpair.protocol.Message
+import dev.pyrlyn.deskpair.protocol.VideoFrame
 import dev.pyrlyn.deskpair.session.ClientMachine
 import dev.pyrlyn.deskpair.session.ClientState
 import dev.pyrlyn.deskpair.session.Connection
 import dev.pyrlyn.deskpair.session.Effect
 import dev.pyrlyn.deskpair.session.EndReason
 import dev.pyrlyn.deskpair.session.HostTarget
+import dev.pyrlyn.deskpair.session.LinkPump
 import dev.pyrlyn.deskpair.session.Peer
+import dev.pyrlyn.deskpair.session.StreamView
 import dev.pyrlyn.deskpair.session.TrustStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,10 +38,11 @@ public data class ClientUi(
     val session: ClientState?,
     /** Capabilities asked for and not granted yet. */
     val requested: Set<Capability> = emptySet(),
+    val transfers: List<Transfer> = emptyList(),
 )
 
 /**
- * Runs one client session at a time: a fresh [ClientMachine] per connection, a reader loop and
+ * Runs one client session at a time: a fresh [ClientMachine] per connection, a [LinkPump] and
  * a keep-alive ticker. All work runs in [scope], which must be single-threaded (the main
  * dispatcher in the app), because the machine itself is not thread-safe.
  */
@@ -50,23 +53,52 @@ public class ClientController(
     private val clock: () -> Long,
     hosts: List<HostEntry>,
     private val tickMillis: Long = 500,
+    /** Receives every video frame the machine lets through; the app decodes it. */
+    private val onVideo: (VideoFrame, ByteArray) -> Unit = { _, _ -> },
+    /** Called when a new stream starts, so stale pictures are never shown as current. */
+    private val onStreamReset: () -> Unit = {},
+    private val newTransfers: ((send: (Message, ByteArray) -> Unit) -> FileTransfers)? = null,
 ) {
     private val _ui = MutableStateFlow(ClientUi(hosts, null))
     public val ui: StateFlow<ClientUi> = _ui.asStateFlow()
 
+    /** Refreshes the host list, for example when Bonjour results change. */
+    public fun updateHosts(hosts: List<HostEntry>) {
+        _ui.value = _ui.value.copy(hosts = hosts)
+    }
+
     private var machine: ClientMachine? = null
     private var target: HostTarget? = null
-    private var outbox: Channel<Effect>? = null
+    private var link: LinkPump? = null
+    private var transfers: FileTransfers? = null
     private var jobs = emptyList<Job>()
+
+    init {
+        scope.launch {
+            // Sends file chunks without letting them crowd out input or fill memory.
+            while (isActive) {
+                val t = transfers
+                val l = link
+                if (t != null && l != null && t.pump()) {
+                    publish()
+                    l.awaitRoom(FILE_QUEUE_LIMIT)
+                } else {
+                    delay(20)
+                }
+            }
+        }
+    }
 
     public fun connect(entry: HostEntry) {
         if (machine?.state.let { it != null && it !is ClientState.Ended }) return
         val m = ClientMachine(self, trust, clock)
         machine = m
         target = entry.target
-        _ui.value = _ui.value.copy(requested = emptySet())
+        transfers = null
+        _ui.value = _ui.value.copy(requested = emptySet(), transfers = emptyList())
+        onStreamReset()
         apply(m.connect(entry.target))
-        val reader = scope.launch {
+        val opener = scope.launch {
             val conn = try {
                 entry.open()
             } catch (e: Exception) {
@@ -78,30 +110,18 @@ public class ClientController(
                 conn.close()
                 return@launch
             }
-            // One writer keeps messages in order and closes the link only after they are sent.
-            val out = Channel<Effect>(Channel.UNLIMITED)
-            outbox = out
-            scope.launch {
-                for (e in out) {
-                    if (e is Effect.Send) {
-                        if (!conn.send(Wire.encode(e.message, e.payload))) break
-                    }
-                }
-                conn.close()
-            }
+            lateinit var pump: LinkPump
+            pump = LinkPump(
+                scope,
+                conn,
+                onFrame = { msg, payload -> if (link === pump) apply(m.onMessage(msg, payload)) },
+                onViolation = { if (link === pump) apply(m.onProtocolViolation(it)) },
+                onClosed = { if (link === pump) apply(m.onConnectionLost()) },
+            )
+            link = pump
+            transfers = newTransfers?.invoke { msg, payload -> apply(m.sendFileMessage(msg, payload)) }
+            pump.start()
             apply(m.onConnected(conn.peer))
-            val frames = FrameReader()
-            while (isActive) {
-                val bytes = conn.receive() ?: break
-                for (d in frames.feed(bytes)) {
-                    when (d) {
-                        is Decoded.Frame -> apply(m.onMessage(d.message, d.payload))
-                        is Decoded.Invalid -> apply(m.onProtocolViolation(d.reason))
-                    }
-                }
-                if (m.state is ClientState.Ended) break
-            }
-            apply(m.onConnectionLost())
         }
         val ticker = scope.launch {
             while (isActive && m.state !is ClientState.Ended) {
@@ -109,7 +129,7 @@ public class ClientController(
                 apply(m.onTick())
             }
         }
-        jobs = listOf(reader, ticker)
+        jobs = listOf(opener, ticker)
     }
 
     public fun request(capability: Capability) {
@@ -119,6 +139,36 @@ public class ClientController(
         apply(effects)
     }
 
+    public fun selectDisplay(displayId: Long) {
+        val m = machine ?: return
+        onStreamReset()
+        apply(m.selectDisplay(displayId))
+    }
+
+    /**
+     * Sends one input event; the machine drops it without the control capability. [build] gets the
+     * session id so input queued for an old session can never reach a new one.
+     */
+    public fun input(build: (session: Long) -> Message) {
+        machine?.let { apply(it.input(build)) }
+    }
+
+    /** The pointer left the remote screen or the window lost focus: the host releases what it holds. */
+    public fun releaseInput() {
+        machine?.let { apply(it.focusLost()) }
+    }
+
+    public fun sendFiles(offer: (FileTransfers) -> Unit) {
+        val t = transfers ?: return
+        if (machine?.state !is ClientState.Active) return
+        offer(t)
+        publish()
+    }
+
+    public fun acceptFile(id: Long): Unit = run { transfers?.accept(id); publish() }
+    public fun declineFile(id: Long): Unit = run { transfers?.decline(id); publish() }
+    public fun cancelFile(id: Long): Unit = run { transfers?.cancel(id); publish() }
+
     public fun disconnect() {
         machine?.let { apply(it.disconnect()) }
     }
@@ -127,7 +177,8 @@ public class ClientController(
     public fun dismiss() {
         if (machine?.state !is ClientState.Ended) return
         machine = null
-        _ui.value = _ui.value.copy(session = null, requested = emptySet())
+        transfers = null
+        _ui.value = _ui.value.copy(session = null, requested = emptySet(), transfers = emptyList())
     }
 
     /**
@@ -143,17 +194,31 @@ public class ClientController(
 
     private fun apply(effects: List<Effect>) {
         for (e in effects) when (e) {
-            is Effect.Send -> outbox?.trySend(e)
+            is Effect.Send -> link?.send(e.message, e.payload)
             Effect.Close -> close()
-            // Frames and files arrive with M2 and M4; the shell drops them.
-            is Effect.Frame, is Effect.FileMessage, is Effect.InjectInput, Effect.ReleaseHeldInput -> Unit
+            is Effect.Frame -> (e.message as? VideoFrame)?.let { onVideo(it, e.payload) }
+            is Effect.FileMessage -> transfers?.onMessage(e.message, e.payload)
+            // Only a host injects input.
+            is Effect.InjectInput, Effect.ReleaseHeldInput -> Unit
         }
+        if (machine?.state is ClientState.Ended) transfers?.connectionLost()
+        autoSelectDisplay()
         publish()
     }
 
+    /** Shows the first display as soon as the host lists them, so viewing needs no extra click. */
+    private fun autoSelectDisplay() {
+        val m = machine ?: return
+        val s = m.state as? ClientState.Active ?: return
+        val first = s.displays.firstOrNull() ?: return
+        if (!s.canView || s.stream != StreamView.None) return
+        onStreamReset()
+        apply(m.selectDisplay(first.id))
+    }
+
     private fun close() {
-        outbox?.close()
-        outbox = null
+        link?.close()
+        link = null
         jobs.forEach { it.cancel() }
         jobs = emptyList()
     }
@@ -161,7 +226,11 @@ public class ClientController(
     private fun publish() {
         val state = machine?.state
         val granted = (state as? ClientState.Active)?.capabilities.orEmpty()
-        _ui.value = _ui.value.copy(session = state, requested = _ui.value.requested - granted)
+        _ui.value = _ui.value.copy(
+            session = state,
+            requested = _ui.value.requested - granted,
+            transfers = transfers?.transfers?.value ?: _ui.value.transfers,
+        )
     }
 
     public companion object {
@@ -185,4 +254,8 @@ public class ClientController(
             is EndReason.ProtocolError -> "The host sent something unexpected, so the session was closed."
         }
     }
+
 }
+
+/** File chunks wait while this much is queued, so video and input are not stuck behind them. */
+private const val FILE_QUEUE_LIMIT = 2L * 1024 * 1024
