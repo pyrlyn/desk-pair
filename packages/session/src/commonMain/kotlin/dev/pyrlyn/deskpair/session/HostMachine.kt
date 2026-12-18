@@ -77,7 +77,7 @@ public class HostMachine(
     /** One controlling client at a time; a second connection gets this and is closed. */
     public fun refuseExtraConnection(): List<Effect> = listOf(Effect.Send(SessionEnd(ErrorCode.BUSY)), Effect.Close)
 
-    public fun acceptsConnection(): Boolean = state is HostState.Advertising
+    public fun acceptsConnection(): Boolean = state is HostState.Advertising && authenticated == null
 
     public fun onConnected(peer: PeerId): List<Effect> {
         if (!acceptsConnection()) return refuseExtraConnection()
@@ -92,7 +92,13 @@ public class HostMachine(
         lastReceived = clock()
         if (message is Ping) return listOf(Effect.Send(Pong(message.nonce)))
         if (message is Pong) return emptyList()
-        if (message is SessionEnd) return finish(EndReason.PeerEnded, null)
+        if (message is SessionEnd) {
+            if (state is HostState.Advertising) {
+                authenticated = null
+                return listOf(Effect.Close)
+            }
+            return finish(EndReason.PeerEnded, null)
+        }
         return when (val s = state) {
             is HostState.Advertising -> onClientHello(message)
             is HostState.AwaitingApproval -> protocolError("unexpected message before approval")

@@ -17,8 +17,12 @@ internal class SecurityTransportCrypto(
 
     override fun verify(peerId: PeerId, publicKey: ByteArray, message: ByteArray, signature: ByteArray): Boolean {
         if (fingerprint(publicKey) != peerId) return false
-        return withNativeKey(DeskPairSecurity.importPublic(publicKey)) {
-            DeskPairSecurity.verify(it, message, signature)
+        return try {
+            withNativeKey(DeskPairSecurity.importPublic(publicKey)) {
+                DeskPairSecurity.verify(it, message, signature)
+            }
+        } catch (_: SecurityFailure) {
+            false
         }
     }
 
