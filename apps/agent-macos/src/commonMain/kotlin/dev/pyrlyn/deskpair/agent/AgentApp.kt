@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -12,14 +13,15 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,13 +36,21 @@ import dev.pyrlyn.deskpair.session.EndReason
 import dev.pyrlyn.deskpair.session.HostState
 import dev.pyrlyn.deskpair.session.Peer
 
-/** Permission checks and prompts, which only the platform can do. */
+/** Permission checks and System Settings, which only the platform can reach. */
 public interface Permissions {
-    public fun screenRecording(): Boolean
-    public fun accessibility(): Boolean
-    public fun requestScreenRecording()
-    public fun requestAccessibility()
+    /** Null where macOS offers no way to tell, as for Local Network. */
+    public fun granted(p: Permission): Boolean?
+    /** Asks macOS once for the permission, then opens its exact System Settings pane. */
+    public fun openSettings(p: Permission)
+    public fun revealApp()
+    /** Starts a new instance and quits this one; [onFailed] runs when the new one does not start. */
+    public fun relaunch(onFailed: () -> Unit)
+    /** Steps the person confirmed because macOS cannot report them, kept across launches. */
+    public fun confirmed(): Set<Permission>
+    public fun confirm(p: Permission)
 }
+
+public fun Permissions.snapshot(): PermissionSnapshot = Permission.entries.associateWith { granted(it) }
 
 @Composable
 public fun AgentApp(
@@ -52,12 +62,15 @@ public fun AgentApp(
     onSharing: (Boolean) -> Unit,
 ) {
     val ui by controller.ui.collectAsState()
-    // Permission changes happen in System Settings, which sends no event; look again now and then.
-    var recheck by remember { mutableStateOf(0) }
+    val guide = remember { PermissionGuide(permissions.snapshot(), permissions.confirmed()) }
+    val step by guide.step.collectAsState()
+    var granted by remember { mutableStateOf(permissions.snapshot()) }
+    // Permission changes happen in System Settings, which sends no event; look again every second.
     LaunchedEffect(Unit) {
         while (true) {
-            delay(2_000)
-            recheck++
+            delay(1_000)
+            granted = permissions.snapshot()
+            guide.update(granted)
         }
     }
     MaterialTheme {
@@ -74,9 +87,10 @@ public fun AgentApp(
                         if (ui.sharing) "Allowing connections from Macs on this local network" else "Not sharing; this Mac is invisible to DeskPair Client",
                     )
                 }
-                key(recheck) {
-                    PermissionRow("Screen Recording", permissions.screenRecording(), "needed to show this screen", permissions::requestScreenRecording)
-                    PermissionRow("Accessibility", permissions.accessibility(), "needed for remote mouse and keyboard", permissions::requestAccessibility)
+                val sessionOpen = ui.host is HostState.AwaitingApproval || ui.host is HostState.Active
+                step?.let { GuideCard(it, sessionOpen, permissions, guide) }
+                for (p in Permission.entries) {
+                    PermissionRow(p, granted[p], guide.isDone(p), showSetUp = step == null, onSetUp = guide::show)
                 }
                 HorizontalDivider()
                 Session(ui, controller, files, receivedInto)
@@ -86,11 +100,82 @@ public fun AgentApp(
 }
 
 @Composable
-private fun PermissionRow(name: String, granted: Boolean, why: String, request: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("$name: ${if (granted) "allowed" else "not allowed"} ($why)", style = MaterialTheme.typography.bodySmall)
-        if (!granted) OutlinedButton(onClick = request) { Text("Open settings") }
+private fun PermissionRow(p: Permission, granted: Boolean?, done: Boolean, showSetUp: Boolean, onSetUp: () -> Unit) {
+    val state = when (granted) {
+        true -> "allowed"
+        false -> "not allowed"
+        null -> if (done) "confirmed" else "not confirmed"
     }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("${guideText(p).name}: $state (${guideText(p).short})", style = MaterialTheme.typography.bodySmall)
+        if (!done && showSetUp) OutlinedButton(onClick = onSetUp) { Text("Set up") }
+    }
+}
+
+/** One step of the permissions guide; the platform does the opening, the guide the deciding. */
+@Composable
+private fun GuideCard(step: GuideStep, sessionOpen: Boolean, permissions: Permissions, guide: PermissionGuide) {
+    val p = step.permission
+    val text = guideText(p)
+    var relaunchFailed by remember(p) { mutableStateOf(false) }
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Set up DeskPair Agent · Step ${step.number} of ${step.total}", style = MaterialTheme.typography.labelMedium)
+            Text(text.title, style = MaterialTheme.typography.titleMedium)
+            Text(text.why)
+            Text(text.todo, style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = { guide.opened(p); permissions.openSettings(p) }) { Text("Open System Settings") }
+                if (p == Permission.LOCAL_NETWORK) {
+                    OutlinedButton(onClick = { permissions.confirm(p); guide.confirm(p) }) { Text("Done") }
+                } else {
+                    OutlinedButton(onClick = permissions::revealApp) { Text("Show DeskPair Agent in Finder") }
+                }
+                TextButton(onClick = guide::later) { Text("Not now") }
+            }
+            if (step.suggestRelaunch) {
+                Text(
+                    "Turned it on? macOS applies it after DeskPair Agent restarts." +
+                        if (sessionOpen) " Relaunching ends the current session." else "",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Button(onClick = { relaunchFailed = false; permissions.relaunch { relaunchFailed = true } }) { Text("Relaunch DeskPair Agent") }
+                if (relaunchFailed) {
+                    Text("DeskPair Agent could not start again. Quit it and open it yourself.", color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+}
+
+private class GuideText(val name: String, val short: String, val title: String, val why: String, val todo: String)
+
+private fun guideText(p: Permission): GuideText = when (p) {
+    Permission.ACCESSIBILITY -> GuideText(
+        name = "Accessibility",
+        short = "needed for remote mouse and keyboard",
+        title = "Allow remote mouse and keyboard",
+        why = "DeskPair Agent moves the pointer and types only for a Mac you let control this one, and only while " +
+            "\"Let them control the mouse and keyboard\" is ticked.",
+        todo = "In System Settings, turn on DeskPair Agent. If it is not listed, click + and choose it. " +
+            "On macOS 27 this list is called System & App Protection Override.",
+    )
+    Permission.SCREEN_RECORDING -> GuideText(
+        name = "Screen Recording",
+        short = "needed to show this screen",
+        title = "Allow showing this screen",
+        why = "DeskPair Agent sends a picture of this screen only to a Mac you let see it, and only while " +
+            "\"Let them see this screen\" is ticked.",
+        todo = "Under Screen & System Audio Recording, turn on DeskPair Agent. If it is not listed, click + and choose it.",
+    )
+    Permission.LOCAL_NETWORK -> GuideText(
+        name = "Local Network",
+        short = "needed so Macs nearby can find this one",
+        title = "Allow the local network",
+        why = "Macs nearby find DeskPair Agent and connect to it over the local network. " +
+            "macOS asks the first time you turn sharing on; choose Allow.",
+        todo = "macOS does not tell apps whether this is allowed. If DeskPair Client cannot find this Mac, turn on DeskPair Agent here.",
+    )
 }
 
 @Composable
