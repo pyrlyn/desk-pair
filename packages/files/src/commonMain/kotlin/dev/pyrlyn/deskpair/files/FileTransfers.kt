@@ -172,7 +172,10 @@ public class FileTransfers(
             is FileResult -> {
                 val t = find(message.transferId)?.takeIf { it.direction == Direction.OUTGOING && !it.finished } ?: return
                 if (message.outcome == FileOutcome.COMPLETED) {
-                    put(t.copy(stage = Stage.DONE, outcome = FileOutcome.COMPLETED))
+                    // Only accept completion after all chunks and FileEnd have been sent (source closed).
+                    if (t.stage == Stage.MOVING && t.id !in outgoing) {
+                        put(t.copy(stage = Stage.DONE, outcome = FileOutcome.COMPLETED))
+                    }
                 } else {
                     fail(t.id, message.outcome)
                 }

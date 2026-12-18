@@ -1,5 +1,6 @@
 package dev.pyrlyn.deskpair.client
 
+import dev.pyrlyn.deskpair.protocol.Bounds
 import dev.pyrlyn.deskpair.protocol.KeyEvent
 import dev.pyrlyn.deskpair.protocol.Modifier
 import dev.pyrlyn.deskpair.protocol.MouseButton
@@ -68,7 +69,7 @@ public class InputForwarder(
      * went to the remote Mac, so the caller keeps it from this Mac's own windows.
      */
     public fun key(keyCode: Int, pressed: Boolean, flags: Long): Boolean {
-        if (!forwarding || active() == null) return false
+        if (!forwarding || active() == null || keyCode !in 0..Bounds.MAX_KEY_CODE) return false
         controller.input { KeyEvent(it, keyCode, pressed, modifiers(flags)) }
         return true
     }
@@ -79,7 +80,7 @@ public class InputForwarder(
         val count = if (
             prev != null && prev.button == button && now - prev.at <= DOUBLE_CLICK_MILLIS &&
             abs(prev.x - x) <= DOUBLE_CLICK_SLOP && abs(prev.y - y) <= DOUBLE_CLICK_SLOP
-        ) prev.count + 1 else 1
+        ) minOf(prev.count + 1, Bounds.MAX_CLICK_COUNT) else 1
         lastClick = Click(button, x, y, now, count)
         return count
     }
