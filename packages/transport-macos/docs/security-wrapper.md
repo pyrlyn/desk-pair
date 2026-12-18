@@ -1,3 +1,10 @@
+---
+title: DPTransportSecurity (Security.framework bridge)
+tags:
+  - desk-pair
+  - reference
+---
+
 # `DPTransportSecurity` (Security.framework bridge)
 
 Kotlin/Native cannot pass Objective-C `NSDictionary` literals into `SecKeyCreateRandomKey` / `SecKeyCreateWithData` without a runtime `ClassCastException`. T3 therefore ships a **first-party** static library (`libdptransportsecurity.a`) built from `src/nativeInterop/objc/DPTransportSecurity.m` (ARC) and exposes a **C ABI** to Kotlin through cinterop (`deskpair.security`).

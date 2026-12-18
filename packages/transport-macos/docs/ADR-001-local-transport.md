@@ -1,3 +1,10 @@
+---
+title: "ADR-001: macOS local transport (M1)"
+tags:
+  - desk-pair
+  - adr
+---
+
 # ADR-001: macOS local transport (M1)
 
 ## Status
@@ -10,7 +17,7 @@ DeskPair sessions run over the local network without Internet access. Discovery 
 
 Constraints:
 
-- No new third-party cryptography libraries; use Apple frameworks through a **first-party ObjC/C bridge** (see [security-wrapper.md](security-wrapper.md)) because Kotlin/Native cannot pass `NSDictionary` into `SecKey*` APIs without `ClassCastException`.
+- No new third-party cryptography libraries; use Apple frameworks through a **first-party ObjC/C bridge** (see [[security-wrapper]]) because Kotlin/Native cannot pass `NSDictionary` into `SecKey*` APIs without `ClassCastException`.
 - Keep the public API behind the existing [`Connection`] contract in `packages/session` so fake-transport tests stay valid.
 - Refuse silent identity change; client pins pairings in a persistent trust store keyed by how the user picked the host.
 
@@ -55,6 +62,6 @@ This is **not TLS**. T3 uses `DPTransportSecurity` (Security.framework) for P-25
 - Loopback tests on one Mac validate crypto and framing; Lima VM / second Mac proves Bonjour across subnets and TCC-gated features separately.
 - A future ADR may move long-term keys to Keychain and/or upgrade to Network.framework TLS 1.3 with custom peer verification if audit requirements demand it.
 
-[`Connection`]: ../../../../session/src/commonMain/kotlin/dev/pyrlyn/deskpair/session/Transport.kt
+[`Connection`]: ../../session/src/commonMain/kotlin/dev/pyrlyn/deskpair/session/Transport.kt
 [`PeerId`]: ../../protocol/src/commonMain/kotlin/dev/pyrlyn/deskpair/protocol/Identity.kt
 [`TrustStore`]: ../../session/src/commonMain/kotlin/dev/pyrlyn/deskpair/session/TrustStore.kt
