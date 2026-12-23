@@ -8,6 +8,7 @@ plugins {
 kotlin {
     explicitApi()
     macosArm64()
+    jvm()
 
     sourceSets {
         commonMain.dependencies {
@@ -20,6 +21,11 @@ kotlin {
 }
 
 // Golden fixtures live outside the test sources so other implementations can read the same files.
+tasks.withType<Test>().configureEach {
+    val fixtures = layout.projectDirectory.dir("fixtures")
+    inputs.dir(fixtures)
+    environment("DESKPAIR_PROTOCOL_FIXTURES", fixtures.asFile.absolutePath)
+}
 tasks.withType<KotlinNativeTest>().configureEach {
     val fixtures = layout.projectDirectory.dir("fixtures")
     inputs.dir(fixtures)

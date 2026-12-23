@@ -7,8 +7,9 @@ tags:
 
 # Modules
 
-The Gradle build ([settings.gradle.kts](../settings.gradle.kts)) includes seven modules. All of
-them target `macosArm64` only. Kotlin sources live under
+The Gradle build ([settings.gradle.kts](../settings.gradle.kts)) includes eight modules. The
+Client targets `macosArm64` only; the other libraries and the Agent's common code also have a `jvm`
+target for `apps/agent-desktop`, which is JVM only. Kotlin sources live under
 `src/<sourceSet>/kotlin/dev/pyrlyn/deskpair/`; the paths below are relative to each module's
 `src/` folder, and `…` stands for those package folders. [[Architecture]] shows how the modules
 fit together.
@@ -18,10 +19,11 @@ fit together.
 | `packages/protocol` | shared library | kotlinx-serialization-json |
 | `packages/session` | shared library | `protocol`, kotlinx-coroutines |
 | `packages/files` | shared library | `protocol`, kotlinx-coroutines |
-| `packages/transport-macos` | macOS library | `session` |
-| `apps/shared-macos` | macOS UI library | `files`, `session`, Compose |
+| `packages/transport-macos` | macOS and JVM library | `session`, JmDNS (JVM) |
+| `apps/shared-macos` | macOS and JVM UI library | `files`, `session`, Compose |
 | `apps/client-macos` | app | `session`, `files`, `shared-macos`, `transport-macos`, Compose |
 | `apps/agent-macos` | app | `session`, `files`, `shared-macos`, `transport-macos`, Compose |
+| `apps/agent-desktop` | JVM app | `agent-macos`, `shared-macos`, `transport-macos`, Compose, FFmpeg, JNA, dbus-java |
 
 ## packages/protocol
 
@@ -79,6 +81,8 @@ protocol messages through the `send` function it is given. README:
   `FileSource`, `IncomingFile`, `ReceiveFolder` and `Hasher`.
 - `macosArm64Main/…/PosixFiles.kt`: `PosixFileSource`, `DirectoryReceiveFolder` and
   `CommonCryptoHasher`.
+- `jvmMain/…/JvmFiles.kt`: `PathFileSource`, `PathReceiveFolder` and `JdkHasher`. On Windows the
+  folder also refuses names Windows would read as a path, a stream or a device.
 
 Transfer ids are odd on the Client and even on the Agent. Chunks are 256 KiB by default, and the
 receiver keeps 64 MiB free on the disk after a file (`SPACE_MARGIN`).
@@ -94,10 +98,13 @@ Local discovery and the authenticated, encrypted transport. README:
   `ManualTarget` and `SecuredLink`.
 - `commonMain/…/Handshake.kt`: `HandshakeCodec`, the hello encoding and both handshake roles.
 - `commonMain/…/EncryptedFrames.kt` and `StreamCipher.kt`: transport framing and the frame cipher.
+- `commonMain/…/SecuredSocket.kt`: the handshake and the encrypted connection over a `ByteStream`,
+  the socket each platform provides.
 - `commonMain/…/TransportConstants.kt`: the Bonjour type, handshake version and default port.
-- `macosArm64Main/…/TransportMac.kt`: the `actual` classes and the encrypted TCP connection.
+- `macosArm64Main/…/TransportMac.kt`: the `actual` classes for macOS.
 - `macosArm64Main/…/TcpMac.kt`, `BonjourMac.kt`: BSD sockets and the `NSNetService` browser.
 - `macosArm64Main/…/CryptoMac.kt`, `DeskPairSecurity.kt`: Kotlin side of the security bridge.
+- `jvmMain/…/TransportJvm.kt`, `CryptoJvm.kt`, `MdnsJvm.kt`: the `actual` classes for the JVM.
 - `nativeInterop/objc/DPTransportSecurity.{h,m}`: the Objective-C bridge to Security.framework.
 
 ## apps/shared-macos
@@ -109,6 +116,7 @@ Desktop pieces both apps need. It is under `apps/` because it uses AppKit and Co
   interface the apps implement.
 - `macosArm64Main/…/Desktop.kt`: `pickFiles`, `acceptFileDrops`, `receiveDirectory`,
   `diskTransfers` and `offerPaths`.
+- `jvmMain/…/DesktopJvm.kt`: the same functions with AWT.
 - `nativeInterop/objc/DPDesktop.{h,m}`: the file picker, window drops and the Downloads folder.
 
 ## apps/client-macos
@@ -143,6 +151,19 @@ DeskPair Agent, a Compose Multiplatform app on Kotlin/Native. README:
 - `nativeInterop/objc/DPAgentMedia.{h,m}`: `DPScreenStreamer`, `DPInput`, `DPMedia`, `DPDisplay`.
 - [bundle/Info.plist](../apps/agent-macos/bundle/Info.plist): bundle id
   `dev.pyrlyn.deskpair.agent`.
+
+## apps/agent-desktop
+
+DeskPair Agent for Windows and Linux. README:
+[apps/agent-desktop](../apps/agent-desktop/README.md). How capture and input work: [[Agent-desktop]].
+
+- `jvmMain/…/Main.kt`: `main`, the window and the accept loop.
+- `jvmMain/…/DesktopPlatform.kt`: what the three systems share, and the choice between them.
+- `jvmMain/…/WindowsPlatform.kt`, `X11Platform.kt`, `WaylandPlatform.kt`: displays and input.
+- `jvmMain/…/GrabSource.kt`, `PipeWireSource.kt`: the picture, through FFmpeg or GStreamer.
+- `jvmMain/…/Portal.kt`: the desktop portal session on Wayland.
+- `jvmMain/…/ScreenStreamer.kt`, `H264Encoder.kt`: the capture thread and the encoder.
+- `jvmMain/…/RemoteInput.kt`, `KeyCodes.kt`: held keys, modifiers and the key map.
 
 ## Other folders
 

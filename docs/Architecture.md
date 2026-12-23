@@ -7,9 +7,10 @@ tags:
 
 # Architecture
 
-DeskPair is a Gradle build of seven Kotlin Multiplatform modules, all targeting `macosArm64`.
-Shared logic is pure Kotlin with no platform code; the two apps and the transport hold everything
-that touches macOS. [[Modules]] lists each module in detail.
+DeskPair is a Gradle build of eight Kotlin Multiplatform modules. The macOS apps are Kotlin/Native
+(`macosArm64`); the Agent for Windows and Linux runs on the JVM and reuses the same session, file,
+transport and screen code. Shared logic is pure Kotlin with no platform code; the apps and the
+transport hold everything that touches an operating system. [[Modules]] lists each module in detail.
 
 ## Components
 
@@ -17,6 +18,7 @@ that touches macOS. [[Modules]] lists each module in detail.
 flowchart TD
     client["apps/client-macos<br/>DeskPair Client"]
     agent["apps/agent-macos<br/>DeskPair Agent"]
+    desktop["apps/agent-desktop<br/>DeskPair Agent for Windows and Linux"]
     shared["apps/shared-macos<br/>transfers panel, file pickers"]
     transport["packages/transport-macos<br/>Bonjour, TCP, handshake, cipher"]
     files["packages/files<br/>file transfer"]
@@ -25,6 +27,9 @@ flowchart TD
 
     client --> shared
     agent --> shared
+    desktop -->|controller and screen| agent
+    desktop --> shared
+    desktop --> transport
     client --> transport
     agent --> transport
     client --> files
@@ -41,14 +46,14 @@ flowchart TD
 The rule behind the split is in [AGENTS.md](../AGENTS.md): shared packages under `packages/` have
 no AppKit, UI framework or network dependency. Platform code lives in the apps or in
 `packages/transport-macos`. `apps/shared-macos` sits under `apps/` because it uses AppKit and
-Compose.
+Compose. Three `-macos` modules also have a `jvm` target; their names predate it.
 
 ## Layers of one connection
 
 From the socket up:
 
-1. **TCP.** The Agent listens on port 9847 (`DEFAULT_LISTEN_PORT`) with BSD sockets and publishes
-   `_deskpair._tcp` with `NSNetService`. The Client connects to a resolved Bonjour host or to a
+1. **TCP.** The Agent listens on port 9847 (`DEFAULT_LISTEN_PORT`) and publishes `_deskpair._tcp`
+   over mDNS (BSD sockets and `NSNetService` on macOS, `java.net` and JmDNS on the JVM). The Client connects to a resolved Bonjour host or to a
    typed `host` or `host:port`.
 2. **Transport handshake.** Each side sends one hello: a tag byte, device name, peer id, long-term
    P-256 public key, ephemeral P-256 public key and an ECDSA signature. The server's signature
@@ -134,12 +139,13 @@ These are the decisions that shape the design. Each one is pinned by tests in th
   Unsafe names, name conflicts, low disk space and oversized files are refused before any byte
   moves (`packages/files`).
 - **Keys travel as macOS virtual key codes**, so a physical key means the same key under any
-  keyboard layout.
+  keyboard layout. The Windows and Linux Agent maps them to the same places; see [[Agent-desktop]].
 
 ## Transport security
 
 The handshake authenticates both peers with P-256 ECDSA and agrees a key with ephemeral ECDH,
-using Security.framework through the first-party bridge described in [[security-wrapper]]. The
+using Security.framework through the first-party bridge described in [[security-wrapper]], and the
+JDK's own `java.security` on the JVM. The
 reasons for this design, and for not using TLS, are in [[ADR-001-local-transport]].
 
 > [!warning]
@@ -151,7 +157,8 @@ reasons for this design, and for not using TLS, are in [[ADR-001-local-transport
 
 The long-term key pair is stored as hex in `identity/identity.txt` under the app's Application
 Support folder (`DeskPair Client` or `DeskPair Agent`). The Client's pairings are stored in
-`trust.tsv` in the same folder, one `key<TAB>fingerprint` line per pairing.
+`trust.tsv` in the same folder, one `key<TAB>fingerprint` line per pairing. The Agent keeps the file in
+`%APPDATA%\DeskPair Agent` on Windows and in `~/.local/share/deskpair-agent` on Linux.
 
 ## Platform bridges
 

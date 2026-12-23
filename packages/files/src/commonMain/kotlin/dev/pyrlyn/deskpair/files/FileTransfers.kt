@@ -63,6 +63,9 @@ public interface ReceiveFolder {
     public fun freeBytes(): Long
     public fun exists(name: String): Boolean
     public fun create(name: String): IncomingFile?
+
+    /** Whether this file system can hold [name] as is; the protocol only refuses what no system allows. */
+    public fun accepts(name: String): Boolean = true
 }
 
 public interface Hasher {
@@ -197,7 +200,7 @@ public class FileTransfers(
     }
 
     private fun refusal(name: String, size: Long): FileOutcome? = when {
-        !Bounds.isSafeFileName(name) -> FileOutcome.INVALID_NAME
+        !Bounds.isSafeFileName(name) || !folder.accepts(name) -> FileOutcome.INVALID_NAME
         size > Bounds.MAX_FILE_SIZE -> FileOutcome.TOO_LARGE
         folder.exists(name) -> FileOutcome.NAME_CONFLICT
         folder.freeBytes() < size + SPACE_MARGIN -> FileOutcome.INSUFFICIENT_SPACE

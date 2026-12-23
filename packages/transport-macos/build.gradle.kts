@@ -25,6 +25,8 @@ kotlin {
         }
     }
 
+    jvm()
+
     sourceSets {
         commonMain.dependencies {
             api(project(":packages:session"))
@@ -33,6 +35,9 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
+        }
+        jvmMain.dependencies {
+            implementation(libs.jmdns)
         }
         macosArm64Test.dependencies {
             implementation(kotlin("test"))

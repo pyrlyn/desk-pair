@@ -246,7 +246,7 @@ public class ClientController(
             is EndReason.Incompatible -> buildString {
                 append("This host runs an incompatible DeskPair version")
                 reason.remote?.let { append(" (protocol $it, this Mac speaks ${reason.local})") }
-                append(". Update both Macs to the same release.")
+                append(". Update both computers to the same release.")
             }
             is EndReason.IdentityChanged ->
                 "This host's identity changed since you paired with it. The connection was refused. " +

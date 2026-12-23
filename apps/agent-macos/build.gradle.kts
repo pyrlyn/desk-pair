@@ -28,6 +28,9 @@ kotlin {
         }
     }
 
+    // The controller and the screen are shared with the Windows and Linux Agent in apps/agent-desktop.
+    jvm()
+
     sourceSets {
         commonMain.dependencies {
             implementation(project(":packages:session"))

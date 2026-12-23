@@ -5,6 +5,7 @@ plugins {
 kotlin {
     explicitApi()
     macosArm64()
+    jvm()
 
     sourceSets {
         commonMain.dependencies {

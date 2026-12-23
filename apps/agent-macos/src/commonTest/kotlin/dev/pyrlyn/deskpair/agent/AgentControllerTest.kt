@@ -55,6 +55,7 @@ class AgentControllerTest {
         override fun displays() = displays
         override fun screenRecordingAllowed() = true
         override fun accessibilityAllowed() = true
+        override var inputDenied: String? = null
         override fun startStream(displayId: Long, onFrame: (EncodedFrame) -> Unit, onStatus: (StreamPause?) -> Unit) {
             streaming = displayId
             this.onFrame = onFrame
@@ -129,6 +130,22 @@ class AgentControllerTest {
         val statuses = h.drain().filterIsInstance<StreamStatus>()
         assertEquals(listOf(StreamPause.STARTING), statuses.map { it.pause }, "capture alone does not make the stream live")
         assertTrue(!statuses.last().live)
+    }
+
+    @Test
+    fun aSystemThatRefusesInputIsReportedOnceControlIsGranted() = runTest {
+        val h = harness()
+        activeSession(h)
+        h.platform.inputDenied = "no input"
+        h.agent.grant(Capability.VIEW)
+        say(h, SelectDisplay(7))
+        assertEquals("Sharing display 7", h.agent.ui.value.streaming)
+        h.agent.grant(Capability.CONTROL)
+        runCurrent()
+        assertEquals("no input", h.agent.ui.value.streaming)
+        h.agent.revoke(Capability.CONTROL)
+        runCurrent()
+        assertEquals("Sharing display 7", h.agent.ui.value.streaming)
     }
 
     @Test
