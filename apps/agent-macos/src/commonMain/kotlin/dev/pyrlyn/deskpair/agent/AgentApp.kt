@@ -42,14 +42,19 @@ public interface Permissions {
     public fun requestAccessibility()
 }
 
+/**
+ * [permissions] is null where the system has no such switches. [computer] names the machine this
+ * Agent runs on; the other side is always a Mac, because only the macOS Client exists.
+ */
 @Composable
 public fun AgentApp(
     controller: AgentController,
     self: Peer,
-    permissions: Permissions,
+    permissions: Permissions?,
     files: FileActions,
     receivedInto: String,
     onSharing: (Boolean) -> Unit,
+    computer: String = "Mac",
 ) {
     val ui by controller.ui.collectAsState()
     // Permission changes happen in System Settings, which sends no event; look again now and then.
@@ -67,19 +72,19 @@ public fun AgentApp(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text("DeskPair Agent", style = MaterialTheme.typography.headlineSmall)
-                Text("This Mac: ${self.name} · identity ${self.shortCode}", style = MaterialTheme.typography.bodyMedium)
+                Text("This $computer: ${self.name} · identity ${self.shortCode}", style = MaterialTheme.typography.bodyMedium)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Switch(checked = ui.sharing, onCheckedChange = onSharing)
                     Text(
-                        if (ui.sharing) "Allowing connections from Macs on this local network" else "Not sharing; this Mac is invisible to DeskPair Client",
+                        if (ui.sharing) "Allowing connections from Macs on this local network" else "Not sharing; this $computer is invisible to DeskPair Client",
                     )
                 }
-                key(recheck) {
+                if (permissions != null) key(recheck) {
                     PermissionRow("Screen Recording", permissions.screenRecording(), "needed to show this screen", permissions::requestScreenRecording)
                     PermissionRow("Accessibility", permissions.accessibility(), "needed for remote mouse and keyboard", permissions::requestAccessibility)
                 }
                 HorizontalDivider()
-                Session(ui, controller, files, receivedInto)
+                Session(ui, controller, files, receivedInto, computer)
             }
         }
     }
@@ -94,9 +99,9 @@ private fun PermissionRow(name: String, granted: Boolean, why: String, request: 
 }
 
 @Composable
-private fun Session(ui: AgentUi, controller: AgentController, files: FileActions, receivedInto: String) {
+private fun Session(ui: AgentUi, controller: AgentController, files: FileActions, receivedInto: String, computer: String) {
     when (val s = ui.host) {
-        HostState.Off -> Text("Turn sharing on to let a Mac running DeskPair Client find this Mac.")
+        HostState.Off -> Text("Turn sharing on to let a Mac running DeskPair Client find this $computer.")
         HostState.Advertising -> Text("Waiting for a Mac to connect.")
         is HostState.AwaitingApproval -> {
             Text("${s.client.name} wants to connect", style = MaterialTheme.typography.titleMedium)
@@ -113,7 +118,7 @@ private fun Session(ui: AgentUi, controller: AgentController, files: FileActions
                 val on = c in s.capabilities
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = on, onCheckedChange = { if (it) controller.grant(c) else controller.revoke(c) })
-                    Text(label(c) + if (c in s.requested && !on) " · requested" else "")
+                    Text(label(c, computer) + if (c in s.requested && !on) " · requested" else "")
                 }
             }
             ui.streaming?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -128,10 +133,10 @@ private fun Session(ui: AgentUi, controller: AgentController, files: FileActions
     }
 }
 
-private fun label(c: Capability): String = when (c) {
+private fun label(c: Capability, computer: String): String = when (c) {
     Capability.VIEW -> "Let them see this screen"
     Capability.CONTROL -> "Let them control the mouse and keyboard"
-    Capability.FILES_TO_HOST -> "Let them send files to this Mac"
+    Capability.FILES_TO_HOST -> "Let them send files to this $computer"
     Capability.FILES_TO_CLIENT -> "Allow sending files to them"
 }
 
