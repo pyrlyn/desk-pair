@@ -58,6 +58,7 @@ internal object DeskPairSecurity {
     }
 
     fun importPrivate(external: ByteArray): NativeSecurityKey = memScoped {
+        if (external.isEmpty()) throw SecurityFailure.failedImport
         external.usePinned { pin ->
             val key = dp_transport_import_private_p256(
                 pin.addressOf(0).reinterpret<UByteVar>(),
@@ -68,6 +69,7 @@ internal object DeskPairSecurity {
     }
 
     fun importPublic(external: ByteArray): NativeSecurityKey = memScoped {
+        if (external.isEmpty()) throw SecurityFailure.failedImport
         external.usePinned { pin ->
             val key = dp_transport_import_public_p256(
                 pin.addressOf(0).reinterpret<UByteVar>(),
@@ -78,6 +80,7 @@ internal object DeskPairSecurity {
     }
 
     fun sign(key: NativeSecurityKey, message: ByteArray): ByteArray = memScoped {
+        if (message.isEmpty()) throw SecurityFailure.failedImport
         val out = alloc<dp_transport_bytes_t>()
         message.usePinned { pin ->
             SecurityFailure.fromCode(
@@ -97,6 +100,7 @@ internal object DeskPairSecurity {
     }
 
     fun verify(key: NativeSecurityKey, message: ByteArray, signature: ByteArray): Boolean = memScoped {
+        if (message.isEmpty() || signature.isEmpty()) return false
         message.usePinned { msgPin ->
             signature.usePinned { sigPin ->
                 when (

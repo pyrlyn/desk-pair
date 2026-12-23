@@ -9,10 +9,10 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
-import kotlinx.cinterop.free
 import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.nativeHeap
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.sizeOf
 import kotlinx.cinterop.pointed
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.toKString
@@ -45,19 +45,23 @@ import platform.posix.unlink
 
 /** SHA-256 from CommonCrypto, which ships with macOS. */
 public class CommonCryptoHasher : Hasher {
-    private val ctx = nativeHeap.alloc<CC_SHA256_CTX>().also { CC_SHA256_Init(it.ptr) }
+    // Store CC_SHA256_CTX in a GC-managed, 8-byte-aligned array so abandoned transfers never leak native memory.
+    private val ctxWords = LongArray(((sizeOf<CC_SHA256_CTX>().toInt() + 7) / 8)).also { words ->
+        words.usePinned { CC_SHA256_Init(it.addressOf(0).reinterpret()) }
+    }
     private var result: String? = null
 
     override fun update(bytes: ByteArray) {
         check(result == null) { "hash already finished" }
         if (bytes.isEmpty()) return
-        bytes.usePinned { CC_SHA256_Update(ctx.ptr, it.addressOf(0), bytes.size.convert()) }
+        ctxWords.usePinned { ctx ->
+            bytes.usePinned { CC_SHA256_Update(ctx.addressOf(0).reinterpret(), it.addressOf(0), bytes.size.convert()) }
+        }
     }
 
     override fun hex(): String = result ?: memScoped {
         val digest = allocArray<UByteVar>(CC_SHA256_DIGEST_LENGTH)
-        CC_SHA256_Final(digest, ctx.ptr)
-        nativeHeap.free(ctx)
+        ctxWords.usePinned { ctx -> CC_SHA256_Final(digest, ctx.addressOf(0).reinterpret()) }
         (0 until CC_SHA256_DIGEST_LENGTH).joinToString("") { digest[it].toString(16).padStart(2, '0') }
     }.also { result = it }
 }
@@ -119,7 +123,7 @@ public class DirectoryReceiveFolder(private val directory: String) : ReceiveFold
                 if (!name.startsWith(".") || !name.endsWith(PART_SUFFIX)) continue
                 val owner = name.removeSuffix(PART_SUFFIX).substringAfterLast('.').toIntOrNull()
                 // A part without a pid comes from a build before pids were added and has no owner left.
-                if (owner == null || (kill(owner, 0) != 0 && errno == ESRCH)) unlink("$directory/$name")
+                if (owner == null || owner <= 0 || (kill(owner, 0) != 0 && errno == ESRCH)) unlink("$directory/$name")
             }
         } finally {
             closedir(dir)
@@ -134,7 +138,8 @@ public class DirectoryReceiveFolder(private val directory: String) : ReceiveFold
     override fun exists(name: String): Boolean = access("$directory/$name", F_OK) == 0
 
     override fun create(name: String): IncomingFile? {
-        val part = "$directory/.$name.${getpid()}$PART_SUFFIX"
+        // Keep staging names short so valid 255-byte file names never hit NAME_MAX.
+        val part = "$directory/.part-${nextPartId++}.${getpid()}$PART_SUFFIX"
         val f = fopen(part, "wxb") ?: return null
         return PartFile(f, part, "$directory/$name")
     }
@@ -168,3 +173,4 @@ public class DirectoryReceiveFolder(private val directory: String) : ReceiveFold
 }
 
 private const val PART_SUFFIX = ".deskpair-part"
+private var nextPartId = 0L

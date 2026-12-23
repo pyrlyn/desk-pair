@@ -2,6 +2,7 @@
 
 package dev.pyrlyn.deskpair.files
 
+import dev.pyrlyn.deskpair.protocol.Bounds
 import dev.pyrlyn.deskpair.protocol.FileOutcome
 import kotlinx.cinterop.toKString
 import platform.posix.getpid
@@ -89,5 +90,26 @@ class PosixFilesTest {
     private companion object {
         // macOS pids stay below PID_MAX (99999), so no process can hold this one.
         const val DEAD_PID = 999_999
+    }
+
+    @Test
+    fun maxLengthFileNameCanBeReceivedAndPublished() {
+        val folder = DirectoryReceiveFolder(dir)
+        val name = "a".repeat(Bounds.MAX_FILE_NAME_UTF8_BYTES - 4) + ".txt"
+        assertTrue(Bounds.isSafeFileName(name))
+        val file = folder.create(name)
+        assertTrue(file != null, "valid 255-byte file name must be accepted by DirectoryReceiveFolder")
+        assertTrue(file.write("ok".encodeToByteArray()))
+        assertEquals(FileOutcome.COMPLETED, file.publish())
+        assertTrue(folder.exists(name))
+    }
+
+    @Test
+    fun nonPositivePartPidIsSwept() {
+        DirectoryReceiveFolder(dir)
+        system("printf x > '$dir/.g.txt.0.deskpair-part'")
+        system("printf x > '$dir/.h.txt.-1.deskpair-part'")
+        DirectoryReceiveFolder(dir)
+        assertEquals(0, system("test ! -e '$dir/.g.txt.0.deskpair-part' && test ! -e '$dir/.h.txt.-1.deskpair-part'"))
     }
 }
