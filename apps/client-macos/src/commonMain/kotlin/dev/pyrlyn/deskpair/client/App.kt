@@ -276,7 +276,8 @@ private fun Modifier.remoteInput(display: DisplayInfo, size: () -> IntSize, inpu
                         for (b in buttons - now) input.button(display.id, x, y, b, false)
                         buttons = now
                     }
-                    PointerEventType.Scroll -> input.scroll(-change.scrollDelta.x.toDouble(), -change.scrollDelta.y.toDouble(), precise = false)
+                    // Compose on native macOS hands over the system's own deltas, up and left positive, as the protocol wants.
+                    PointerEventType.Scroll -> input.scroll(change.scrollDelta.x.toDouble(), change.scrollDelta.y.toDouble(), precise = false)
                 }
                 if (input.forwarding) event.changes.forEach { it.consume() }
             }
