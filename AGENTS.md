@@ -10,7 +10,7 @@ If an `AGENTS.md` or `CLAUDE.md` exists higher in the directory tree, follow it 
 
 - One protocol. Change wire models only in `packages/protocol`, bump the version as its README says, and update the golden fixtures in the same PR.
 - Shared packages (`packages/*`) have no AppKit, UI framework or network dependency. Platform code lives in the apps or in `packages/transport-macos`.
-- macOS on Apple Silicon only (`macosArm64`). Local network only: no server, account, relay or unattended mode.
+- The Client and the macOS Agent target Apple Silicon only (`macosArm64`). The Agent for Windows (x64) and Linux (x64, arm64) lives in `apps/agent-desktop` on the JVM. Local network only: no server, account, relay or unattended mode.
 - Never claim a scenario is verified when it ran only on the fake transport. PRs state the exact head, commands, results and what was not run.
 - Tests use synthetic data and temporary directories only.
 - Comments explain why, not what. English only in the repository.

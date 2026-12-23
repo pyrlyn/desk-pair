@@ -51,6 +51,17 @@ Requirements and other build commands are in [[Build]].
 > `tccutil reset ScreenCapture dev.pyrlyn.deskpair.agent`, then the same for `Accessibility`,
 > `ListenEvent` and `PostEvent`. Details are in [[0001-lume-vm-acceptance]].
 
+## On a Windows or Linux computer: DeskPair Agent
+
+Build and start it as [[Build#Agent for Windows and Linux]] says. The window works as on a Mac, with
+two differences:
+
+- There are no permission rows. On Wayland the desktop asks which screen to share each time a
+  Client starts viewing; declining it leaves the Client without a picture. Windows Firewall asks once
+  whether to let the Agent receive connections.
+- Remote Command is the Windows or Super key, and remote Option is Alt. Copy is Control-C there, as
+  on that computer's own keyboard.
+
 ## On the operator's Mac: DeskPair Client
 
 1. Open DeskPair Client and answer the Local Network prompt. Agents that are sharing appear in the

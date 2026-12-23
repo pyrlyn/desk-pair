@@ -7,8 +7,8 @@ tags:
 
 # DeskPair documentation
 
-DeskPair controls one Mac from another over the local network: **DeskPair Agent** runs on the Mac
-being controlled, **DeskPair Client** on the operator's Mac. This page maps every note in the vault.
+DeskPair controls a computer from a Mac over the local network: **DeskPair Agent** runs on the
+computer being controlled (macOS, Windows or Linux), **DeskPair Client** on the operator's Mac. This page maps every note in the vault.
 
 ## Start here
 
@@ -21,6 +21,7 @@ being controlled, **DeskPair Client** on the operator's Mac. This page maps ever
 - [[Architecture]]: components, the layers of one connection, the session flow and the rules the
   code enforces.
 - [[Modules]]: one section per Gradle module with its entry points and dependencies.
+- [[Agent-desktop]]: the Agent for Windows and Linux: capture, input, limits and what was verified.
 
 ## Transport
 
@@ -55,4 +56,5 @@ These stay plain Markdown and are not notes of the vault.
 - [apps/shared-macos](../apps/shared-macos/README.md)
 - [apps/client-macos](../apps/client-macos/README.md)
 - [apps/agent-macos](../apps/agent-macos/README.md)
+- [apps/agent-desktop](../apps/agent-desktop/README.md)
 - [native/zig](../native/zig/README.md)

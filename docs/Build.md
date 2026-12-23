@@ -32,7 +32,7 @@ mise install
 ./gradlew check
 ```
 
-`check` builds every module for `macosArm64` and runs the tests. The shared package tests need no
+`check` builds every module for `macosArm64` and the JVM and runs the tests. The shared package tests need no
 privacy permission, second Mac or network.
 
 ## One module at a time
@@ -44,6 +44,7 @@ privacy permission, second Mac or network.
 ./gradlew :packages:transport-macos:check
 ./gradlew :apps:client-macos:check
 ./gradlew :apps:agent-macos:macosArm64Test
+./gradlew :apps:agent-desktop:check
 ```
 
 The transport tests in `macosArm64Test` listen on TCP port 9847 and connect to it over
@@ -63,6 +64,31 @@ The transport tests in `macosArm64Test` listen on TCP port 9847 and connect to i
 Both wrap the release executable and the module's `bundle/Info.plist`. Neither is notarized.
 [[Usage]] explains how to run them.
 
+## Agent for Windows and Linux
+
+The native libraries differ per system, so the build takes a target: `linux-x64`, `linux-arm64`,
+`windows-x64` or `macos-arm64`. The default is the machine the build runs on; `macos-arm64` exists
+only to run the tests on a Mac.
+
+```bash
+./gradlew :apps:agent-desktop:portable -PdeskpairTarget=linux-arm64
+```
+
+`portable` puts the app and its libraries in `apps/agent-desktop/build/portable/<target>`. It builds
+any target from any machine and needs Java 21 on the other side:
+
+```bash
+java -cp '<folder>/*' dev.pyrlyn.deskpair.agent.desktop.MainKt
+```
+
+An installer with its own Java runtime can only be made on the system it is for, because `jpackage`
+does not cross-build:
+
+```bash
+./gradlew :apps:agent-desktop:packageDeb   # on Linux
+./gradlew :apps:agent-desktop:packageMsi   # on Windows, needs WiX
+```
+
 ## Protocol fixtures
 
 A wire change must update the golden fixtures in the same pull request:
@@ -79,6 +105,7 @@ Review the fixture diff: it is the wire change. The version rules are in the
 Builds are reproducible in two ways:
 
 - **Lock files.** Every configuration is locked (`gradle.lockfile` in each module,
+  one per target in `apps/agent-desktop/locks`,
   `buildscript-gradle.lockfile` and `settings-gradle.lockfile` at the root).
 - **Checksums.** [gradle/verification-metadata.xml](../gradle/verification-metadata.xml) holds the
   SHA-256 of each artifact.
@@ -86,6 +113,8 @@ Builds are reproducible in two ways:
 [build.gradle.kts](../build.gradle.kts) records how to refresh them after a dependency change: run
 the `dependencies` tasks it lists with `--write-locks`, and refresh the checksums with
 `--write-verification-metadata sha256 check`.
+
+For `apps/agent-desktop` run `portable` with both options once for every target.
 
 Dependencies come from Maven Central. Google's Maven repository is allowed for `androidx.*` groups
 only, because Compose depends on AndroidX libraries published there
