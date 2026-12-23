@@ -29,10 +29,10 @@ public interface FileActions {
 /** Plain-language outcome; the receiver's reason is shown as is, never as a generic failure. */
 public fun describe(outcome: FileOutcome): String = when (outcome) {
     FileOutcome.COMPLETED -> "Done"
-    FileOutcome.DECLINED -> "Declined by the other Mac"
+    FileOutcome.DECLINED -> "Declined by the other computer"
     FileOutcome.CANCELLED -> "Cancelled"
     FileOutcome.NAME_CONFLICT -> "A file with this name already exists there; rename it and send again"
-    FileOutcome.INSUFFICIENT_SPACE -> "Not enough free space on the receiving Mac"
+    FileOutcome.INSUFFICIENT_SPACE -> "Not enough free space on the receiving computer"
     FileOutcome.INVALID_NAME -> "The file name is not allowed"
     FileOutcome.TOO_LARGE -> "The file is too large"
     FileOutcome.HASH_MISMATCH -> "The file arrived damaged and was discarded"

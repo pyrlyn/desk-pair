@@ -55,8 +55,8 @@ internal class TcpServer(private val fd: Int, val port: Int) {
     }
 }
 
-internal class TcpSocket(private val fd: Int) {
-    suspend fun read(max: Int = 64 * 1024): ByteArray? = withContext(Dispatchers.Default) {
+internal class TcpSocket(private val fd: Int) : ByteStream {
+    override suspend fun read(max: Int): ByteArray? = withContext(Dispatchers.Default) {
         memScoped {
             val buf = allocArray<ByteVar>(max)
             val n = recv(fd, buf, max.convert(), 0)
@@ -74,7 +74,7 @@ internal class TcpSocket(private val fd: Int) {
     }
 
     // send may take only part of a large frame; keep going until all of it is out.
-    suspend fun write(bytes: ByteArray): Boolean = withContext(Dispatchers.Default) {
+    override suspend fun write(bytes: ByteArray): Boolean = withContext(Dispatchers.Default) {
         if (bytes.isEmpty()) return@withContext true
         bytes.usePinned { pin ->
             var at = 0
@@ -87,7 +87,7 @@ internal class TcpSocket(private val fd: Int) {
         }
     }
 
-    fun close() {
+    override fun close() {
         shutdown(fd, SHUT_RDWR)
         platform.posix.close(fd)
     }
