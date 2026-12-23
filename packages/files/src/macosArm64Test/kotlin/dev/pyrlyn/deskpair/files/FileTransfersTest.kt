@@ -5,7 +5,9 @@ import dev.pyrlyn.deskpair.protocol.FileDecline
 import dev.pyrlyn.deskpair.protocol.FileOffer
 import dev.pyrlyn.deskpair.protocol.FileOutcome
 import dev.pyrlyn.deskpair.protocol.Message
+import dev.pyrlyn.deskpair.protocol.FileResult
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -182,5 +184,32 @@ class FileTransfersTest {
     fun unsafeNamesAreNeverOffered() {
         assertEquals(null, client.offer(MemorySource("../x", bytes(1))))
         assertEquals(null, client.offer(MemorySource(".hidden", bytes(1))))
+    }
+
+    @Test
+    fun prematureCompletedResultIsIgnoredAndDoesNotLeakSource() {
+        val src = MemorySource("a.bin", bytes(5000))
+        val id = client.offer(src)!!
+        flush()
+
+        // Receiver sends FileResult(COMPLETED) before accepting or receiving chunks.
+        client.onMessage(FileResult(id, FileOutcome.COMPLETED), ByteArray(0))
+        assertEquals(Stage.WAITING_FOR_PEER, client.transfers.value.single().stage)
+        assertFalse(src.closed)
+
+        host.accept(id)
+        deliver()
+        client.pump()
+        deliver()
+
+        // Premature FileResult(COMPLETED) mid-transfer must also be ignored.
+        client.onMessage(FileResult(id, FileOutcome.COMPLETED), ByteArray(0))
+        assertEquals(Stage.MOVING, client.transfers.value.single().stage)
+        assertFalse(src.closed)
+
+        // Finishing normally still works and closes the source.
+        flush()
+        assertTrue(src.closed)
+        assertEquals(Stage.DONE, client.transfers.value.single().stage)
     }
 }
