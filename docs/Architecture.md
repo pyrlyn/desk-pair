@@ -101,7 +101,8 @@ sequenceDiagram
 
 `ping` and `pong` run throughout. With the default `Timing`, each side pings every 2 seconds,
 treats 8 seconds of silence as a lost link, and the host expires an unanswered request after 60
-seconds. The message list and the versioning rules are in the
+seconds. The same 8 seconds apply before the session hellos: a connection whose hello never
+arrives is closed on either side, so it cannot hold the host's only connection slot. The message list and the versioning rules are in the
 [protocol README](../packages/protocol/README.md).
 
 ## Rules the code enforces
