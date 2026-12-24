@@ -145,6 +145,25 @@ class ClientMachineTest {
     }
 
     @Test
+    fun hostThatNeverAnswersTheHelloEndsTheAttempt() {
+        client.connect(TARGET)
+        client.onConnected(HOST.id)
+        clock.advance(2_000)
+        assertTrue(client.onTick().isEmpty(), "no keep-alive before the host's hello")
+        clock.advance(6_000)
+        assertEquals(listOf<Effect>(Effect.Close), client.onTick())
+        assertEquals(EndReason.ConnectionLost, (client.state as ClientState.Ended).reason)
+    }
+
+    @Test
+    fun connectingBeforeTheHandshakeDoesNotTimeOut() {
+        client.connect(TARGET)
+        clock.advance(60_000)
+        assertTrue(client.onTick().isEmpty())
+        assertIs<ClientState.Connecting>(client.state)
+    }
+
+    @Test
     fun nothingIsHonoredAfterTheEnd() {
         active(Capability.CONTROL)
         client.onConnectionLost()

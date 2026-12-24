@@ -69,9 +69,13 @@ public class HostMachine(
 
     /** Stops advertising and ends any session at once. */
     public fun disable(): List<Effect> {
+        // A connection that has not sent its hello yet must go too: left open, it would keep
+        // [acceptsConnection] false after sharing is switched back on.
+        val pending = state is HostState.Advertising && authenticated != null
         val effects = endSession()
         state = HostState.Off
-        return effects
+        authenticated = null
+        return if (pending) effects + Effect.Close else effects
     }
 
     /** One controlling client at a time; a second connection gets this and is closed. */
@@ -241,6 +245,15 @@ public class HostMachine(
                     listOf(Effect.Send(Ping(++pingNonce)))
                 }
                 else -> emptyList()
+            }
+            // A client sends its hello right after the handshake. One that stays silent (for
+            // example it lost the network just after connecting) would otherwise hold the only
+            // connection slot for good, and every other client would be told the host is busy.
+            is HostState.Advertising -> if (authenticated != null && now - lastReceived >= timing.silenceLimitMillis) {
+                authenticated = null
+                listOf(Effect.Close)
+            } else {
+                emptyList()
             }
             else -> emptyList()
         }
