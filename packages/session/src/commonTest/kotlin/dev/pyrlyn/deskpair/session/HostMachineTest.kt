@@ -170,4 +170,26 @@ class HostMachineTest {
         assertEquals(HostState.Advertising, host.state)
         assertTrue(host.acceptsConnection())
     }
+
+    @Test
+    fun aConnectionThatNeverSaysHelloIsDroppedAfterTheSilenceLimit() {
+        host.enable()
+        host.onConnected(CLIENT.id)
+        assertFalse(host.acceptsConnection())
+        clock.advance(7_999)
+        assertTrue(host.onTick().isEmpty())
+        clock.advance(1)
+        assertEquals(listOf<Effect>(Effect.Close), host.onTick())
+        assertEquals(HostState.Advertising, host.state)
+        assertTrue(host.acceptsConnection())
+    }
+
+    @Test
+    fun disablingClosesAConnectionThatHasNotSaidHello() {
+        host.enable()
+        host.onConnected(CLIENT.id)
+        assertEquals(listOf<Effect>(Effect.Close), host.disable())
+        host.enable()
+        assertTrue(host.acceptsConnection())
+    }
 }
