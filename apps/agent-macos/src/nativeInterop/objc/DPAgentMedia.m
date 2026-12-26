@@ -47,35 +47,6 @@
     return out;
 }
 
-+ (BOOL)screenRecordingAllowed {
-    return CGPreflightScreenCaptureAccess();
-}
-
-// macOS shows each permission prompt only once per app, so later requests open the pane instead.
-static void DPOpenPrivacyPane(NSString *anchor) {
-    NSString *url = [@"x-apple.systempreferences:com.apple.preference.security?" stringByAppendingString:anchor];
-    [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:url]];
-}
-
-+ (void)requestScreenRecording {
-    static BOOL prompted;
-    if (prompted) DPOpenPrivacyPane(@"Privacy_ScreenCapture");
-    else CGRequestScreenCaptureAccess();
-    prompted = YES;
-}
-
-+ (BOOL)accessibilityAllowedPrompting:(BOOL)prompt {
-    NSDictionary *options = @{(__bridge NSString *)kAXTrustedCheckOptionPrompt: @(prompt)};
-    return AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
-}
-
-+ (void)requestAccessibility {
-    static BOOL prompted;
-    if (prompted) DPOpenPrivacyPane(@"Privacy_Accessibility");
-    else [self accessibilityAllowedPrompting:YES];
-    prompted = YES;
-}
-
 @end
 
 @interface DPScreenStreamer () <SCStreamOutput, SCStreamDelegate>

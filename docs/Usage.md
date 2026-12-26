@@ -24,11 +24,17 @@ Requirements and other build commands are in [[Build]].
 ## On the Mac being controlled: DeskPair Agent
 
 1. Open DeskPair Agent. The window shows this Mac's name and its identity code.
-2. Grant the permissions the window lists. Each row has an "Open settings" button until it is
-   allowed:
-   - **Screen Recording**, needed to show the screen.
+2. Follow the permissions guide at the top of the window. It takes one permission at a time, and
+   **Open System Settings** opens the exact pane:
    - **Accessibility**, needed for remote mouse and keyboard. On macOS 27 it is granted through
-     "System & App Protection Override".
+     "System & App Protection Override", where you add the app with "+".
+   - **Screen Recording**, needed to show the screen. macOS applies it after a restart, so the
+     guide offers **Relaunch DeskPair Agent**.
+   - **Local Network**, needed so that Macs nearby can find this one. macOS cannot report it, so
+     you confirm the step with **Done**.
+
+   **Not now** hides the guide; **Set up** next to a missing permission brings it back. The full
+   behavior is in [[agent-permissions]].
 3. Turn the switch on. The label changes to "Allowing connections from Macs on this local
    network". macOS asks for **Local Network** access the first time. The Agent now listens on TCP
    port 9847 and publishes itself over Bonjour under the Mac's name.
@@ -107,6 +113,7 @@ are incompatible, or the host's identity changed.
 | Client identity key | `~/Library/Application Support/DeskPair Client/identity/identity.txt` |
 | Client pairings | `~/Library/Application Support/DeskPair Client/trust.tsv` |
 | Agent identity key | `~/Library/Application Support/DeskPair Agent/identity/identity.txt` |
+| Agent permission steps you confirmed | `~/Library/Application Support/DeskPair Agent/permissions-confirmed` |
 | Received files | `~/Downloads/DeskPair` |
 
 The identity files hold the private key in plain text. Keychain storage is on the
