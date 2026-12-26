@@ -22,6 +22,11 @@ being controlled, **DeskPair Client** on the operator's Mac. This page maps ever
   code enforces.
 - [[Modules]]: one section per Gradle module with its entry points and dependencies.
 
+## Agent
+
+- [[agent-permissions]]: the step-by-step permissions guide of the Agent: when it shows, what each
+  step says and does, and how it learns that a permission is on.
+
 ## Transport
 
 - [[ADR-001-local-transport]]: discovery, identity, handshake and trust store decisions.
