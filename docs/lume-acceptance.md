@@ -1,6 +1,13 @@
+---
+title: Live acceptance with a Lume VM
+tags:
+  - desk-pair
+  - guide
+---
+
 # Live acceptance with a Lume VM
 
-How to prove a DeskPair build end to end on one Apple Silicon Mac: the Agent runs in a macOS guest and the Client on the host. The reasoning and the pitfalls are in [ADR 0001](adr/0001-lume-vm-acceptance.md).
+How to prove a DeskPair build end to end on one Apple Silicon Mac: the Agent runs in a macOS guest and the Client on the host. The reasoning and the pitfalls are in [[0001-lume-vm-acceptance|ADR 0001]].
 
 ## Setup
 

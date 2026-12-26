@@ -1,5 +1,6 @@
 package dev.pyrlyn.deskpair.client
 
+import dev.pyrlyn.deskpair.protocol.Bounds
 import dev.pyrlyn.deskpair.protocol.Capability
 import dev.pyrlyn.deskpair.protocol.DisplayInfo
 import dev.pyrlyn.deskpair.protocol.DisplayList
@@ -162,5 +163,27 @@ class InputForwarderTest {
         assertEquals(null, manualTarget("studio.local:99999"))
         assertEquals(null, manualTarget("two words"))
         assertEquals(null, manualTarget(":80"))
+    }
+
+    @Test
+    fun quadrupleClickClampsClickCountAndOutOfRangeKeyCodeIsIgnored() = runTest {
+        val r = rig()
+        r.hostApply(r.host.grant(Capability.CONTROL))
+        runCurrent()
+        val input = InputForwarder(r.client) { testScheduler.currentTime }
+
+        input.enter(display.id, 50.0, 50.0)
+        repeat(4) {
+            input.button(display.id, 50.0, 50.0, MouseButton.LEFT, true)
+            input.button(display.id, 50.0, 50.0, MouseButton.LEFT, false)
+        }
+        assertFalse(input.key(Bounds.MAX_KEY_CODE + 1, true, 0))
+        assertFalse(input.key(-1, true, 0))
+        runCurrent()
+
+        val clicks = r.injected.filterIsInstance<PointerButton>()
+        assertEquals(8, clicks.size)
+        assertEquals(listOf(1, 1, 2, 2, 3, 3, 3, 3), clicks.map { it.clickCount })
+        assertTrue(r.injected.filterIsInstance<KeyEvent>().isEmpty())
     }
 }

@@ -2,6 +2,7 @@
 
 package dev.pyrlyn.deskpair.transport
 
+import dev.pyrlyn.deskpair.protocol.Bounds
 import dev.pyrlyn.deskpair.protocol.PeerId
 import dev.pyrlyn.deskpair.session.Connection
 import dev.pyrlyn.deskpair.session.Peer
@@ -164,17 +165,23 @@ private suspend fun handshakeOnSocket(
         return out
     }
 
+    val expectedTag = if (serverSide) TRANSPORT_HANDSHAKE_VERSION else (TRANSPORT_HANDSHAKE_VERSION or 0x80)
+
     suspend fun readHelloBytes(): ByteArray {
         val tag = readExact(1)
+        if ((tag[0].toInt() and 0xFF) != expectedTag) throw TransportException("bad hello tag")
         val nameLenBytes = readExact(2)
         val nameLen = ((nameLenBytes[0].toInt() and 0xFF) shl 8) or (nameLenBytes[1].toInt() and 0xFF)
+        if (nameLen == 0 || nameLen > Bounds.MAX_DEVICE_NAME_CHARS * 4) throw TransportException("bad device name length")
         val name = readExact(nameLen)
         val peerRaw = readExact(32)
         val longTerm = readExact(P256_UNCOMPRESSED_PUBLIC_KEY_BYTES)
         val ephLen = readExact(1)[0].toInt() and 0xFF
+        if (ephLen != P256_UNCOMPRESSED_PUBLIC_KEY_BYTES) throw TransportException("bad ephemeral key length")
         val eph = readExact(ephLen)
         val sigLenBytes = readExact(2)
         val sigLen = ((sigLenBytes[0].toInt() and 0xFF) shl 8) or (sigLenBytes[1].toInt() and 0xFF)
+        if (sigLen == 0 || sigLen > 256) throw TransportException("bad signature length")
         val sig = readExact(sigLen)
         return tag + byteArrayOf((nameLen shr 8).toByte(), nameLen.toByte()) + name + peerRaw + longTerm +
             byteArrayOf(ephLen.toByte()) + eph + byteArrayOf((sigLen shr 8).toByte(), sigLen.toByte()) + sig
@@ -184,10 +191,15 @@ private suspend fun handshakeOnSocket(
         if (!socket.write(msg)) throw TransportException("write failed")
     }
 
-    val handshake = if (serverSide) {
-        HandshakeCodec.runServerHandshake(identity.crypto, identity.peer.name, ::readHelloBytes, ::sendBytes)
-    } else {
-        HandshakeCodec.runClientHandshake(identity.crypto, identity.peer.name, ::sendBytes, ::readHelloBytes)
+    val handshake = try {
+        if (serverSide) {
+            HandshakeCodec.runServerHandshake(identity.crypto, identity.peer.name, ::readHelloBytes, ::sendBytes)
+        } else {
+            HandshakeCodec.runClientHandshake(identity.crypto, identity.peer.name, ::sendBytes, ::readHelloBytes)
+        }
+    } catch (t: Throwable) {
+        socket.close()
+        throw t
     }
 
     val peer = Peer(handshake.peerId, handshake.deviceName)

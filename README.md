@@ -25,6 +25,8 @@ Kotlin Multiplatform for shared code and Kotlin/Native for the macOS client and 
 
 Start with the [implementation plan](PLAN.md) and [agent prompt](AGENT_PROMPT.md).
 
+Documentation is an Obsidian vault that starts at [docs/Home.md](docs/Home.md).
+
 ## Build
 
 Requires an Apple Silicon Mac with Xcode and [mise](https://mise.jdx.dev).

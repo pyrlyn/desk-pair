@@ -14,7 +14,9 @@ import dev.pyrlyn.deskpair.protocol.ProtocolVersion
 import dev.pyrlyn.deskpair.protocol.ReleaseAllInput
 import dev.pyrlyn.deskpair.protocol.SessionAccepted
 import dev.pyrlyn.deskpair.protocol.SessionEnd
+import dev.pyrlyn.deskpair.protocol.PeerId
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -143,5 +145,29 @@ class HostMachineTest {
         host.grant(Capability.FILES_TO_HOST)
         assertIs<Effect.FileMessage>(host.onMessage(FileOffer(2, "a.txt", 1)).single())
         assertTrue(host.sendFileMessage(FileOffer(3, "b.txt", 1)).isEmpty(), "files-to-client not granted")
+    }
+
+    @Test
+    fun secondConnectionBeforeClientHelloIsRefusedAsBusy() {
+        host.enable()
+        assertTrue(host.acceptsConnection())
+        assertTrue(host.onConnected(CLIENT.id).isEmpty())
+        assertFalse(host.acceptsConnection(), "an authenticated peer is already handshaking")
+
+        val other = PeerId("e".repeat(64))
+        assertEquals(listOf(SessionEnd(ErrorCode.BUSY)), sent(host.onConnected(other)))
+        // The first peer's hello must still succeed.
+        assertIs<HostHello>(sent(host.onMessage(ClientHello(ProtocolVersion.CURRENT, CLIENT.id, CLIENT.name))).single())
+        assertIs<HostState.AwaitingApproval>(host.state)
+    }
+
+    @Test
+    fun sessionEndBeforeClientHelloKeepsHostAdvertising() {
+        host.enable()
+        host.onConnected(CLIENT.id)
+        val effects = host.onMessage(SessionEnd(ErrorCode.CLIENT_ENDED))
+        assertEquals(listOf<Effect>(Effect.Close), effects)
+        assertEquals(HostState.Advertising, host.state)
+        assertTrue(host.acceptsConnection())
     }
 }

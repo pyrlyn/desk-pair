@@ -1,3 +1,10 @@
+---
+title: "ADR 0001: Live acceptance in a Lume macOS VM"
+tags:
+  - desk-pair
+  - adr
+---
+
 # ADR 0001: Live acceptance in a Lume macOS VM
 
 Status: accepted (T4)
