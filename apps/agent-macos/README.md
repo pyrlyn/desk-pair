@@ -21,32 +21,6 @@ The Agent asks macOS in the normal way and never works around TCC. A guide walks
 
 The build is ad-hoc signed, so each rebuild is a new app to TCC. Reset the old entries with `tccutil reset ScreenCapture dev.pyrlyn.deskpair.agent`, then the same for `Accessibility`, `ListenEvent` and `PostEvent`, and grant again (see `docs/adr/0001-lume-vm-acceptance.md`).
 
-## Natigen macOS
-
-The permission calls (`src/macosArm64Main/.../MacPermissions.kt`) go through [Natigen macOS](https://github.com/natigen/natigen-macos-kotlin), a Maven dependency: `dev.pyrlyn.macos:appkit`, `:corefoundation` and `:coregraphics`, version `0.1.0-sdk27.2` (`gradle/libs.versions.toml`). These are the coordinates its own build declares; it is not on a public registry yet. Until it is, publish a local build once per machine:
-
-```bash
-git clone https://github.com/natigen/natigen-macos-kotlin.git
-cd natigen-macos-kotlin
-cat > /tmp/natigen-publish-local.init.gradle.kts <<'KTS'
-allprojects { if (name in setOf("corefoundation", "coregraphics", "appkit", "foundation")) apply(plugin = "maven-publish") }
-KTS
-gradle -I /tmp/natigen-publish-local.init.gradle.kts :corefoundation:publishToMavenLocal :coregraphics:publishToMavenLocal :appkit:publishToMavenLocal :foundation:publishToMavenLocal
-```
-
-`settings.gradle.kts` lets only the `dev.pyrlyn.macos` group come from `mavenLocal`, and `gradle/verification-metadata.xml` pins the checksums of the build made for this change. A local build of another commit has other checksums: regenerate them with `./gradlew --write-verification-metadata sha256 :apps:agent-macos:assembleApp`. Once Natigen macOS is published, drop the `mavenLocal` block and record the registry's checksums.
-
-What the guide needs that Natigen macOS does not offer yet, so `MacPermissions.kt` calls the Kotlin/Native `platform.*` declarations those modules build on:
-
-| Needed | Natigen macOS today |
-| --- | --- |
-| `AXIsProcessTrusted`, `AXIsProcessTrustedWithOptions`, `kAXTrustedCheckOptionPrompt` | No ApplicationServices or HIServices module |
-| `CGPreflightScreenCaptureAccess`, `CGRequestScreenCaptureAccess` | `coregraphics` has only an example function |
-| `NSWorkspace` open URL, `activateFileViewerSelectingURLs`, `openApplicationAtURL` with `createsNewApplicationInstance` | `appkit` has only an example function |
-| A mutable `CFDictionary` for the prompt option | `corefoundation` has only an example function |
-| A published Maven artifact | Not published; `maven-publish` is not applied in its build |
-| Local Network status | Nothing to bind: macOS has no public API for it |
-
 ## Enable, disable, test
 
 ```bash

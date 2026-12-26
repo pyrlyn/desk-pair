@@ -162,7 +162,7 @@ build helper is [ObjcStaticLibrary.kt](../buildSrc/src/main/kotlin/ObjcStaticLib
 | Library | Module | What it wraps |
 | --- | --- | --- |
 | `libdptransportsecurity.a` | `packages/transport-macos` | P-256 key generation, import, sign, verify and ECDH. |
-| `libdpagentmedia.a` | `apps/agent-macos` | ScreenCaptureKit capture, VideoToolbox H.264 encode, CGEvent input, permission checks. |
+| `libdpagentmedia.a` | `apps/agent-macos` | ScreenCaptureKit capture, VideoToolbox H.264 encode, CGEvent input. |
 | `libdpclientmedia.a` | `apps/client-macos` | VideoToolbox H.264 decode to BGRA, keyboard capture before Compose sees it. |
 | `libdpdesktop.a` | `apps/shared-macos` | `NSOpenPanel` file picker, file drops on a window, the Downloads folder. |
 

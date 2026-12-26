@@ -18,6 +18,5 @@
 | org.jetbrains.compose (runtime, foundation, material3, ui) 1.13.0 | local | https://github.com/JetBrains/compose-multiplatform | Client UI on Kotlin/Native macOS |
 | org.jetbrains.compose Gradle plugin 1.13.0 | local | https://github.com/JetBrains/compose-multiplatform | Compose build support |
 | org.jetbrains.kotlin.plugin.compose 2.5.0 | local | https://github.com/JetBrains/kotlin | Compose compiler |
-| dev.pyrlyn.macos (appkit, corefoundation, coregraphics) 0.1.0-sdk27.2 | local, from `mavenLocal` until published | https://github.com/natigen/natigen-macos-kotlin | macOS bindings for the Agent's permissions guide |
 
 Compose pulls AndroidX libraries (for example `androidx.collection`) from Google's Maven repository, which is restricted to `androidx.*` groups in `settings.gradle.kts`.

@@ -15,11 +15,6 @@ dependencyResolutionManagement {
         google {
             content { includeGroupByRegex("androidx\\..*") }
         }
-        // Natigen macOS is not on a public registry yet; until it is, a local build is published here
-        // (see apps/agent-macos/README.md). Only its group may come from mavenLocal.
-        mavenLocal {
-            content { includeGroup("dev.pyrlyn.macos") }
-        }
     }
 }
 

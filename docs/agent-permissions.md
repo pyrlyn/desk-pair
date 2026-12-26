@@ -1,3 +1,10 @@
+---
+title: Agent permissions onboarding
+tags:
+  - desk-pair
+  - spec
+---
+
 # Agent permissions onboarding
 
 macOS grants no app Accessibility or Screen Recording at install. Only the person at the Mac can turn them on, in System Settings, with an administrator password. The Agent therefore walks that person through it, one permission per step.

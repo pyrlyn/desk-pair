@@ -27,10 +27,7 @@ import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import kotlinx.cinterop.ptr
 
-/**
- * Permission checks through the Kotlin/Native platform bindings, which Natigen macOS also reuses
- * for these frameworks rather than generating its own.
- */
+/** Permission checks and System Settings through the Kotlin/Native platform bindings. */
 internal class MacPermissions(supportDirectory: String) : Permissions {
     private val confirmedFile = "$supportDirectory/permissions-confirmed"
     private val requested = mutableSetOf<Permission>()

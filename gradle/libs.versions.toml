@@ -3,7 +3,6 @@ kotlin = "2.5.0"
 kotlinx-serialization = "1.13.0"
 kotlinx-coroutines = "1.11.0"
 compose = "1.13.0"
-natigen-macos = "0.1.0-sdk27.2"
 
 [libraries]
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
@@ -13,9 +12,6 @@ compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.re
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
-natigen-macos-appkit = { module = "dev.pyrlyn.macos:appkit", version.ref = "natigen-macos" }
-natigen-macos-corefoundation = { module = "dev.pyrlyn.macos:corefoundation", version.ref = "natigen-macos" }
-natigen-macos-coregraphics = { module = "dev.pyrlyn.macos:coregraphics", version.ref = "natigen-macos" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

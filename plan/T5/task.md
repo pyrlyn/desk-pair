@@ -14,7 +14,7 @@ macOS gives no app Accessibility or Screen Recording at install, and on macOS 27
 
 1. Spec: `docs/agent-permissions.md` (steps, texts, detection, relaunch, when the flow shows).
 2. `apps/agent-macos` commonMain: a UI-free `PermissionGuide` model (which step, when to show, when to suggest a relaunch), unit-tested with fake statuses.
-3. Native calls in Kotlin through the Kotlin/Native `platform.*` bindings (AppKit, CoreGraphics, ApplicationServices), which is what Natigen macOS reuses for these frameworks; the Objective-C permission methods go away.
+3. Native calls in Kotlin through the Kotlin/Native `platform.*` bindings (AppKit, CoreGraphics, ApplicationServices); the Objective-C permission methods go away.
 4. Compose: one step card at the top of the window, the rest of the window unchanged.
 5. Live check in the Lume VM `deskpair-agent`: reset the grants with `tccutil`, follow the flow, record what was seen.
 

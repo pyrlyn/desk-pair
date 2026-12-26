@@ -138,8 +138,11 @@ DeskPair Agent, a Compose Multiplatform app on Kotlin/Native. README:
   the accept loop and `MacAgentPlatform`.
 - `commonMain/…/AgentController.kt`: `AgentController` and the `AgentPlatform` interface it
   is tested against.
-- `commonMain/…/AgentApp.kt`: the window (sharing switch, permission rows, approval,
+- `commonMain/…/AgentApp.kt`: the window (sharing switch, permissions guide and rows, approval,
   capability checkboxes, transfers) and the `Permissions` interface.
+- `commonMain/…/PermissionGuide.kt`: `PermissionGuide`, the UI-free model of the guide in
+  [[agent-permissions]].
+- `macosArm64Main/…/MacPermissions.kt`: `Permissions` on the Kotlin/Native `platform.*` bindings.
 - `nativeInterop/objc/DPAgentMedia.{h,m}`: `DPScreenStreamer`, `DPInput`, `DPMedia`, `DPDisplay`.
 - [bundle/Info.plist](../apps/agent-macos/bundle/Info.plist): bundle id
   `dev.pyrlyn.deskpair.agent`.
