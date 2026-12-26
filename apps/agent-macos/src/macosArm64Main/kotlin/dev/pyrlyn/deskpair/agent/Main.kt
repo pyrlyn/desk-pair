@@ -52,7 +52,8 @@ public fun main() {
     val support = "${getenv("HOME")?.toKString() ?: "/tmp"}/Library/Application Support/DeskPair Agent"
     val name = NSHost.currentHost().localizedName ?: "This Mac"
     val identity = TransportIdentity.loadOrCreate("$support/identity", name)
-    val platform = MacAgentPlatform()
+    val permissions = MacPermissions(support)
+    val platform = MacAgentPlatform(permissions)
     val controller = AgentController(scope, identity.peer, clock, platform, { send -> diskTransfers(isClient = false, send) })
     val endpoint = HostEndpoint(identity)
 
@@ -79,12 +80,6 @@ public fun main() {
         override fun decline(id: Long) = controller.declineFile(id)
         override fun cancel(id: Long) = controller.cancelFile(id)
     }
-    val permissions = object : Permissions {
-        override fun screenRecording() = DPMedia.screenRecordingAllowed()
-        override fun accessibility() = DPMedia.accessibilityAllowedPrompting(false)
-        override fun requestScreenRecording() = DPMedia.requestScreenRecording()
-        override fun requestAccessibility() = DPMedia.requestAccessibility()
-    }
     scope.launch {
         // The Compose window appears a moment after Window() returns.
         while (!acceptFileDrops(WINDOW_TITLE) { files.send(it) }) delay(100)
@@ -103,7 +98,7 @@ public fun main() {
 }
 
 /** ScreenCaptureKit, VideoToolbox and CGEvent through the first-party wrapper. */
-private class MacAgentPlatform : AgentPlatform {
+private class MacAgentPlatform(private val permissions: Permissions) : AgentPlatform {
     private val input = DPInput()
     private var streamer: DPScreenStreamer? = null
 
@@ -111,8 +106,8 @@ private class MacAgentPlatform : AgentPlatform {
         DisplayInfo(it.displayID.toLong(), it.name, it.widthPoints, it.heightPoints, it.pixelWidth, it.pixelHeight)
     }
 
-    override fun screenRecordingAllowed() = DPMedia.screenRecordingAllowed()
-    override fun accessibilityAllowed() = DPMedia.accessibilityAllowedPrompting(false)
+    override fun screenRecordingAllowed() = permissions.granted(Permission.SCREEN_RECORDING) == true
+    override fun accessibilityAllowed() = permissions.granted(Permission.ACCESSIBILITY) == true
 
     override fun startStream(displayId: Long, onFrame: (EncodedFrame) -> Unit, onStatus: (StreamPause?) -> Unit) {
         stopStream()

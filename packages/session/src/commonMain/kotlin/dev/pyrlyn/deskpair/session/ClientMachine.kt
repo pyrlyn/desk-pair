@@ -219,10 +219,13 @@ public class ClientMachine(
 
     /** Call periodically: sends keep-alives and detects a silent link. */
     public fun onTick(): List<Effect> {
-        if (state !is ClientState.AwaitingApproval && state !is ClientState.Active) return emptyList()
+        // After the handshake the host answers the hello at once; without this check a host that
+        // never does would leave the client connecting for good.
+        val awaitingHello = state is ClientState.Connecting && authenticated != null
+        if (!awaitingHello && state !is ClientState.AwaitingApproval && state !is ClientState.Active) return emptyList()
         val now = clock()
         if (now - lastReceived >= timing.silenceLimitMillis) return end(EndReason.ConnectionLost, host(), null)
-        if (now - lastPing < timing.pingEveryMillis) return emptyList()
+        if (awaitingHello || now - lastPing < timing.pingEveryMillis) return emptyList()
         lastPing = now
         return listOf(Effect.Send(Ping(++pingNonce)))
     }

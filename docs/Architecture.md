@@ -106,7 +106,8 @@ sequenceDiagram
 
 `ping` and `pong` run throughout. With the default `Timing`, each side pings every 2 seconds,
 treats 8 seconds of silence as a lost link, and the host expires an unanswered request after 60
-seconds. The message list and the versioning rules are in the
+seconds. The same 8 seconds apply before the session hellos: a connection whose hello never
+arrives is closed on either side, so it cannot hold the host's only connection slot. The message list and the versioning rules are in the
 [protocol README](../packages/protocol/README.md).
 
 ## Rules the code enforces
@@ -169,7 +170,7 @@ build helper is [ObjcStaticLibrary.kt](../buildSrc/src/main/kotlin/ObjcStaticLib
 | Library | Module | What it wraps |
 | --- | --- | --- |
 | `libdptransportsecurity.a` | `packages/transport-macos` | P-256 key generation, import, sign, verify and ECDH. |
-| `libdpagentmedia.a` | `apps/agent-macos` | ScreenCaptureKit capture, VideoToolbox H.264 encode, CGEvent input, permission checks. |
+| `libdpagentmedia.a` | `apps/agent-macos` | ScreenCaptureKit capture, VideoToolbox H.264 encode, CGEvent input. |
 | `libdpclientmedia.a` | `apps/client-macos` | VideoToolbox H.264 decode to BGRA, keyboard capture before Compose sees it. |
 | `libdpdesktop.a` | `apps/shared-macos` | `NSOpenPanel` file picker, file drops on a window, the Downloads folder. |
 

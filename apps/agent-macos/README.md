@@ -13,11 +13,11 @@ The app on the Mac being controlled. It publishes itself on the local network, a
 
 ## Permissions
 
-The Agent asks macOS in the normal way and never works around TCC.
+The Agent asks macOS in the normal way and never works around TCC. A guide walks the user through each permission, one step at a time, at launch and whenever one is missing or turned off; `docs/agent-permissions.md` is its spec.
 
-- **Screen Recording** is needed to show the screen. The first request shows the system prompt; later requests open the Privacy pane.
-- **Accessibility** is needed for remote mouse and keyboard. On macOS 27 it appears as "System & App Protection Override".
-- **Local Network** is asked by macOS the first time sharing is turned on.
+- **Accessibility** is needed for remote mouse and keyboard. On macOS 27 it appears as "System & App Protection Override", where the app is added with "+".
+- **Screen Recording** is needed to show the screen. macOS applies it after a restart, so the guide offers "Relaunch DeskPair Agent".
+- **Local Network** is asked by macOS the first time sharing is turned on. macOS cannot report it, so the user confirms that step.
 
 The build is ad-hoc signed, so each rebuild is a new app to TCC. Reset the old entries with `tccutil reset ScreenCapture dev.pyrlyn.deskpair.agent`, then the same for `Accessibility`, `ListenEvent` and `PostEvent`, and grant again (see `docs/adr/0001-lume-vm-acceptance.md`).
 
