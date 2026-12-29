@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" alt="desk-pair logo" width="96" height="96">
+  </picture>
+</p>
+
 # DeskPair
 
 DeskPair is an open-source project for controlling one Mac from another over a local network.
