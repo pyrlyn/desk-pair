@@ -1,7 +1,7 @@
 > [!WARNING]
 > **In development.** This project has no stable release yet.
 
-# DeskPair
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg"><img src="assets/logo.svg" width="32" height="32" align="absmiddle" alt=""></picture> DeskPair</h1>
 
 DeskPair is an open-source project for controlling one Mac from another over a local network.
 
