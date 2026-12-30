@@ -1,6 +1,14 @@
 # transport-macos
 
-macOS local discovery and authenticated encrypted transport for DeskPair (M1). Both Agent and Client call this package; shared session logic stays in `packages/session`.
+Local discovery and authenticated encrypted transport for DeskPair (M1). Both Agent and Client call this package; shared session logic stays in `packages/session`.
+
+The package has two sides with one API and one handshake in `commonMain`. The directory keeps its old name.
+
+| | `macosArm64` | `jvm` (Agent for Windows and Linux) |
+| --- | --- | --- |
+| Discovery | Bonjour through `NSNetService` | JmDNS |
+| Cryptography | Security.framework wrapper | `java.security`, `javax.crypto` |
+| Sockets | POSIX | `java.net` |
 
 ## API
 
@@ -38,6 +46,7 @@ Manual entry when Bonjour is blocked: `ManualTarget(host, port)` with the same h
 
 - `commonTest`: handshake codec and signatures with fixed test keys (simulation).
 - `macosArm64Test`: loopback TCP on `127.0.0.1:9847` — handshake, approved pairing, rejection, and identity-change refusal (`HostEndpoint` + in-process `HostMachine` as Agent stand-in; **single-machine loopback evidence**).
+- `jvmTest`: the JVM side over loopback TCP.
 
 ## Limitations (T3)
 

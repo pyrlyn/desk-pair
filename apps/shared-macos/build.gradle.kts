@@ -23,6 +23,8 @@ kotlin {
         }
     }
 
+    jvm()
+
     sourceSets {
         commonMain.dependencies {
             api(project(":packages:files"))

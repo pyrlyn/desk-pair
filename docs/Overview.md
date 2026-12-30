@@ -7,20 +7,22 @@ tags:
 
 # Overview
 
-DeskPair lets a person at one Mac see and use another Mac on the same local network. It is two
-macOS apps that live in this repository and share one versioned protocol:
+DeskPair lets a person at a Mac see and use another computer on the same local network. It is two
+apps that live in this repository and share one versioned protocol:
 
-- **DeskPair Agent** runs on the Mac being controlled. It is visible and opt-in: its user turns
+- **DeskPair Agent** runs on the computer being controlled: a Mac, or a Windows or Linux
+  computer ([[Agent-desktop]]). It is visible and opt-in: its user turns
   sharing on, approves each connecting Mac, and ticks what that Mac may do.
 - **DeskPair Client** runs on the operator's Mac. It finds Agents, shows the remote screen,
   forwards mouse and keyboard input, and exchanges files.
 
-It is for people who own or are allowed to use both Macs and sit on the same network. There is no
+It is for people who own or are allowed to use both computers and sit on the same network. There is no
 server, account, relay or unattended mode, and no Internet connection is needed at run time.
 
 ## Scope
 
-- macOS on Apple Silicon only (`macosArm64`). Both bundles declare macOS 27.0 as the minimum
+- The Client runs on macOS on Apple Silicon only (`macosArm64`). The Agent runs there too, and on
+  Windows x64 and Linux x64 or arm64, under X11 and Wayland. Both macOS bundles declare macOS 27.0 as the minimum
   system version, the version they were verified on.
 - Local network only. Discovery is Bonjour (`_deskpair._tcp`); a typed address works when Bonjour
   is blocked.
@@ -37,6 +39,7 @@ server, account, relay or unattended mode, and no Internet connection is needed 
 | Screen | ScreenCaptureKit capture, H.264 encode on the Agent, VideoToolbox decode on the Client. |
 | Mouse and keyboard | Forwarded while control is granted and the pointer is over the picture. |
 | Files | Both directions, each incoming file accepted by hand, verified with SHA-256. |
+| Agent for Windows and Linux | Same session, files and window as on macOS; FFmpeg or PipeWire capture, OpenH264. See [[Agent-desktop#What was verified]]. |
 | Live proof | The whole flow passed with the Agent in a Lume macOS guest; see [[lume-acceptance]]. |
 
 ## What is still open

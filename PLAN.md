@@ -2,7 +2,7 @@
 
 ## Product and first release
 
-DeskPair lets an operator use another Mac on the same local network. **DeskPair Agent** runs on the Mac being controlled. **DeskPair Client** runs on the operator’s Mac. The first complete workflow is: start Agent → find it in Client → approve pairing on Agent → view the desktop → control the desktop → drag a file each way → end the session. macOS only. All runtime traffic stays on the local network; no account, relay or Internet connection is required.
+DeskPair lets an operator use another computer on the same local network. **DeskPair Agent** runs on the computer being controlled: a Mac, or a Windows or Linux computer. **DeskPair Client** runs on the operator’s Mac. The first complete workflow is: start Agent → find it in Client → approve pairing on Agent → view the desktop → control the desktop → drag a file each way → end the session. The Client is macOS only. All runtime traffic stays on the local network; no account, relay or Internet connection is required.
 
 Both applications live in this repository and share one versioned protocol. The Agent must be visible and opt-in; there is no unattended access in this scope. A connected local person can stop the session immediately. Use only the permissions granted by macOS. No background elevation, shell execution endpoint, arbitrary file browser, or silent clipboard sharing is needed.
 
@@ -11,6 +11,7 @@ Both applications live in this repository and share one versioned protocol. The 
 | Package | Responsibility |
 | --- | --- |
 | `apps/agent-macos` | Local approval, visible session status, macOS permissions, desktop capture, authorized input and file destination selection. |
+| `apps/agent-desktop` | The same Agent for Windows and Linux on the JVM: capture, input and packaging for those systems. The controller and the screen come from `apps/agent-macos`. |
 | `apps/client-macos` | Discovery, pairing, remote viewport, local input mapping, file-transfer UI, session state and disconnect. |
 | `packages/protocol` | Shared Kotlin wire models, version and capability negotiation, explicit bounds, error codes and golden fixtures. |
 | `packages/session` | Shared Kotlin session state machine, identity and capability rules, flow control and fake transport interfaces. No AppKit dependencies. |

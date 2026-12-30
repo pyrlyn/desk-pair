@@ -3,11 +3,11 @@
 
 <h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg"><img src="assets/logo.svg" width="32" height="32" align="absmiddle" alt=""></picture> DeskPair</h1>
 
-DeskPair is an open-source project for controlling one Mac from another over a local network.
+DeskPair is an open-source project for controlling a computer from a Mac over a local network.
 
 ## First milestone
 
-- A macOS agent runs on the Mac being controlled; a macOS client connects to it.
+- An agent runs on the computer being controlled (macOS, Windows or Linux); a macOS client connects to it.
 - View the remote desktop and interact using the mouse and keyboard.
 - Transfer files by dragging them between the client and remote session.
 - Keep connections on the local network. Internet access, cloud relays and unattended access are out of scope for the first milestone.
@@ -15,7 +15,7 @@ DeskPair is an open-source project for controlling one Mac from another over a l
 
 ## Stack
 
-Kotlin Multiplatform for shared code and Kotlin/Native for the macOS client and agent.
+Kotlin Multiplatform for shared code and Kotlin/Native for the macOS client and agent. The agent for Windows and Linux runs on the JVM.
 
 ## Package boundaries
 
@@ -39,7 +39,7 @@ mise install
 ./gradlew check
 ```
 
-`check` builds the shared packages for `macosArm64` and runs their tests. They need no privacy permission, second Mac or network.
+`check` builds the shared packages for `macosArm64` and the JVM and runs their tests. They need no privacy permission, second Mac or network.
 
 | Package | What it holds |
 | --- | --- |
@@ -47,6 +47,7 @@ mise install
 | [`packages/session`](packages/session/README.md) | Client and host session state machines and a fake transport |
 | [`packages/transport-macos`](packages/transport-macos/README.md) | Local TCP transport, pairing handshake, trust store; Bonjour publish |
 | [`apps/client-macos`](apps/client-macos/README.md) | DeskPair Client app shell (Compose), simulated hosts plus transport rows |
+| [`apps/agent-desktop`](apps/agent-desktop/README.md) | DeskPair Agent for Windows and Linux |
 
 ## Status
 

@@ -52,16 +52,47 @@ public interface Permissions {
 
 public fun Permissions.snapshot(): PermissionSnapshot = Permission.entries.associateWith { granted(it) }
 
+/**
+ * [permissions] is null where the system has no such switches. [computer] names the machine this
+ * Agent runs on; the other side is always a Mac, because only the macOS Client exists.
+ */
 @Composable
 public fun AgentApp(
     controller: AgentController,
     self: Peer,
-    permissions: Permissions,
+    permissions: Permissions?,
     files: FileActions,
     receivedInto: String,
     onSharing: (Boolean) -> Unit,
+    computer: String = "Mac",
 ) {
     val ui by controller.ui.collectAsState()
+    MaterialTheme {
+        Surface(Modifier.fillMaxSize()) {
+            Column(
+                Modifier.padding(24.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("DeskPair Agent", style = MaterialTheme.typography.headlineSmall)
+                Text("This $computer: ${self.name} · identity ${self.shortCode}", style = MaterialTheme.typography.bodyMedium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Switch(checked = ui.sharing, onCheckedChange = onSharing)
+                    Text(
+                        if (ui.sharing) "Allowing connections from Macs on this local network" else "Not sharing; this $computer is invisible to DeskPair Client",
+                    )
+                }
+                if (permissions != null) {
+                    PermissionSetup(permissions, sessionOpen = ui.host is HostState.AwaitingApproval || ui.host is HostState.Active)
+                }
+                HorizontalDivider()
+                Session(ui, controller, files, receivedInto, computer)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionSetup(permissions: Permissions, sessionOpen: Boolean) {
     val guide = remember { PermissionGuide(permissions.snapshot(), permissions.confirmed()) }
     val step by guide.step.collectAsState()
     var granted by remember { mutableStateOf(permissions.snapshot()) }
@@ -73,29 +104,9 @@ public fun AgentApp(
             guide.update(granted)
         }
     }
-    MaterialTheme {
-        Surface(Modifier.fillMaxSize()) {
-            Column(
-                Modifier.padding(24.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text("DeskPair Agent", style = MaterialTheme.typography.headlineSmall)
-                Text("This Mac: ${self.name} · identity ${self.shortCode}", style = MaterialTheme.typography.bodyMedium)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Switch(checked = ui.sharing, onCheckedChange = onSharing)
-                    Text(
-                        if (ui.sharing) "Allowing connections from Macs on this local network" else "Not sharing; this Mac is invisible to DeskPair Client",
-                    )
-                }
-                val sessionOpen = ui.host is HostState.AwaitingApproval || ui.host is HostState.Active
-                step?.let { GuideCard(it, sessionOpen, permissions, guide) }
-                for (p in Permission.entries) {
-                    PermissionRow(p, granted[p], guide.isDone(p), showSetUp = step == null, onSetUp = guide::show)
-                }
-                HorizontalDivider()
-                Session(ui, controller, files, receivedInto)
-            }
-        }
+    step?.let { GuideCard(it, sessionOpen, permissions, guide) }
+    for (p in Permission.entries) {
+        PermissionRow(p, granted[p], guide.isDone(p), showSetUp = step == null, onSetUp = guide::show)
     }
 }
 
@@ -179,9 +190,9 @@ private fun guideText(p: Permission): GuideText = when (p) {
 }
 
 @Composable
-private fun Session(ui: AgentUi, controller: AgentController, files: FileActions, receivedInto: String) {
+private fun Session(ui: AgentUi, controller: AgentController, files: FileActions, receivedInto: String, computer: String) {
     when (val s = ui.host) {
-        HostState.Off -> Text("Turn sharing on to let a Mac running DeskPair Client find this Mac.")
+        HostState.Off -> Text("Turn sharing on to let a Mac running DeskPair Client find this $computer.")
         HostState.Advertising -> Text("Waiting for a Mac to connect.")
         is HostState.AwaitingApproval -> {
             Text("${s.client.name} wants to connect", style = MaterialTheme.typography.titleMedium)
@@ -198,7 +209,7 @@ private fun Session(ui: AgentUi, controller: AgentController, files: FileActions
                 val on = c in s.capabilities
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = on, onCheckedChange = { if (it) controller.grant(c) else controller.revoke(c) })
-                    Text(label(c) + if (c in s.requested && !on) " · requested" else "")
+                    Text(label(c, computer) + if (c in s.requested && !on) " · requested" else "")
                 }
             }
             ui.streaming?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -213,10 +224,10 @@ private fun Session(ui: AgentUi, controller: AgentController, files: FileActions
     }
 }
 
-private fun label(c: Capability): String = when (c) {
+private fun label(c: Capability, computer: String): String = when (c) {
     Capability.VIEW -> "Let them see this screen"
     Capability.CONTROL -> "Let them control the mouse and keyboard"
-    Capability.FILES_TO_HOST -> "Let them send files to this Mac"
+    Capability.FILES_TO_HOST -> "Let them send files to this $computer"
     Capability.FILES_TO_CLIENT -> "Allow sending files to them"
 }
 

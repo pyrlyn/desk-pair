@@ -95,7 +95,7 @@ public fun App(controller: ClientController, deps: ClientDeps) {
 private fun HostList(hosts: List<HostEntry>, onConnect: (HostEntry) -> Unit, onAddress: (String) -> Unit) {
     Text("Hosts", style = MaterialTheme.typography.headlineSmall)
     Text(
-        "Macs sharing with DeskPair Agent on this network appear here. Simulated hosts stay on this Mac.",
+        "Computers sharing with DeskPair Agent on this network appear here. Simulated hosts stay on this Mac.",
         style = MaterialTheme.typography.bodyMedium,
     )
     var address by remember { mutableStateOf("") }
@@ -103,14 +103,14 @@ private fun HostList(hosts: List<HostEntry>, onConnect: (HostEntry) -> Unit, onA
         OutlinedTextField(
             address,
             onValueChange = { address = it.trim() },
-            label = { Text("Address, if the Mac is not listed") },
+            label = { Text("Address, if the computer is not listed") },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
         Button(onClick = { onAddress(address) }, enabled = address.isNotEmpty()) { Text("Connect") }
     }
     if (hosts.isEmpty()) {
-        Text("No hosts found. Make sure DeskPair Agent is sharing on the other Mac.")
+        Text("No hosts found. Make sure DeskPair Agent is sharing on the other computer.")
         return
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -155,7 +155,7 @@ private fun Approval(s: ClientState.AwaitingApproval, onCancel: () -> Unit) {
     Identity(s.host)
     Text(
         if (s.firstPairing) {
-            "First connection to this Mac. Check that the host shows the same identity code before it approves."
+            "First connection to this computer. Check that the host shows the same identity code before it approves."
         } else {
             "Paired before: the identity matches the earlier pairing."
         },
@@ -209,7 +209,7 @@ private fun CapabilityButton(
 
 /** Text for the session's current rights; control is never implied by viewing. */
 public fun modeLabel(s: ClientState.Active): String = when {
-    s.canControl -> "Control: move the pointer onto the screen to use the remote Mac; move it off the edge to come back"
+    s.canControl -> "Control: move the pointer onto the screen to use the remote computer; move it off the edge to come back"
     s.canView -> "View only: input is not sent"
     else -> "Connected: nothing granted yet"
 }
@@ -276,7 +276,8 @@ private fun Modifier.remoteInput(display: DisplayInfo, size: () -> IntSize, inpu
                         for (b in buttons - now) input.button(display.id, x, y, b, false)
                         buttons = now
                     }
-                    PointerEventType.Scroll -> input.scroll(-change.scrollDelta.x.toDouble(), -change.scrollDelta.y.toDouble(), precise = false)
+                    // Compose on native macOS hands over the system's own deltas, up and left positive, as the protocol wants.
+                    PointerEventType.Scroll -> input.scroll(change.scrollDelta.x.toDouble(), change.scrollDelta.y.toDouble(), precise = false)
                 }
                 if (input.forwarding) event.changes.forEach { it.consume() }
             }

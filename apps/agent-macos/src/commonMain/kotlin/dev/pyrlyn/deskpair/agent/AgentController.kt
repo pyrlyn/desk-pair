@@ -28,8 +28,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** Screen, input and permission access the Agent needs from macOS. */
+/** Screen, input and permission access the Agent needs from its operating system. */
 public interface AgentPlatform {
+    /** What the Agent's user reads when the system refuses to show this screen. */
+    public val captureDenied: String get() = "Screen Recording is not allowed for DeskPair Agent"
+
+    /** What the Agent's user reads when the system shares this screen but refuses remote input; null while it does not. */
+    public val inputDenied: String? get() = null
+
     public fun displays(): List<DisplayInfo>
     public fun screenRecordingAllowed(): Boolean
     public fun accessibilityAllowed(): Boolean
@@ -200,7 +206,7 @@ public class AgentController(
         announcedLive = false
         stream(StreamStatus(displayId, live = false, pause = StreamPause.STARTING))
         if (!platform.screenRecordingAllowed()) {
-            streamNote = "Screen Recording is not allowed for DeskPair Agent"
+            streamNote = platform.captureDenied
             stream(StreamStatus(displayId, live = false, pause = StreamPause.PERMISSION_DENIED))
         }
         platform.startStream(
@@ -214,7 +220,7 @@ public class AgentController(
         if (streaming != displayId) return
         streamNote = when (pause) {
             null -> null
-            StreamPause.PERMISSION_DENIED -> "Screen Recording is not allowed for DeskPair Agent"
+            StreamPause.PERMISSION_DENIED -> platform.captureDenied
             else -> "Screen capture stopped"
         }
         // Capture running is not enough to call the stream live: the Client drops frames that
@@ -273,11 +279,14 @@ public class AgentController(
             streaming = when {
                 streaming == null -> null
                 streamNote != null -> streamNote
-                else -> "Sharing display $streaming"
+                else -> platform.inputDenied?.takeIf { controlGranted() } ?: "Sharing display $streaming"
             },
             transfers = t?.transfers?.value ?: _ui.value.transfers,
         )
     }
+
+    private fun controlGranted(): Boolean =
+        (machine.state as? HostState.Active)?.let { Capability.CONTROL in it.capabilities } == true
 
     private companion object {
         const val FRAME_QUEUE_LIMIT = 4L * 1024 * 1024
