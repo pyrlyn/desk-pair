@@ -15,6 +15,7 @@ being controlled, **DeskPair Client** on the operator's Mac. This page maps ever
 - [[Overview]]: what the project is, what works today and what is still open.
 - [[Usage]]: build the two apps, pair them, share the screen, control it, move files.
 - [[Build]]: toolchain, Gradle commands, tests, dependency locking.
+- [[remaining-work]]: what is left to do, by priority, with links to tasks and pull requests.
 
 ## How it is built
 
