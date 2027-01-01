@@ -33,3 +33,7 @@ as a protocol error) and prune finished entries past a small history.
 which is quadratic in the frame size and shows up as CPU and GC load on the client while streaming.
 Suggestion: a growable buffer with read and write offsets (compact only when the read offset passes
 half the capacity), or keep a list of chunks until a whole frame is present.
+
+**Done:** the reader keeps one growing buffer for the frame that is arriving and copies only new bytes
+into it. The streaming measurements on a Mac are still open
+([#21](https://github.com/pyrlyn/desk-pair/issues/21)).
