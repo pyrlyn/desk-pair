@@ -86,31 +86,68 @@ public object Wire {
  * broke framing cannot be resynchronized safely, so the caller must close the connection.
  */
 public class FrameReader {
-    private var buffer = ByteArray(0)
+    private val header = ByteArray(HEADER_BYTES)
+    private var headerSize = 0
+
+    /** Room for the body of the current frame, and how much of it has arrived. */
+    private var body = EMPTY
+    private var bodySize = 0
     private var failed = false
 
     public fun feed(bytes: ByteArray): List<Decoded> {
-        if (failed) return emptyList()
-        buffer += bytes
         val out = mutableListOf<Decoded>()
-        var start = 0
-        while (buffer.size - start >= 4) {
-            val body = Wire.readInt(buffer, start)
-            if (body < 4 || body > Bounds.MAX_FRAME_BYTES) {
-                failed = true
-                out += Decoded.Invalid("bad frame length")
-                break
+        var at = 0
+        while (!failed && at < bytes.size) {
+            if (headerSize < HEADER_BYTES) {
+                val n = minOf(HEADER_BYTES - headerSize, bytes.size - at)
+                bytes.copyInto(header, headerSize, at, at + n)
+                headerSize += n
+                at += n
+                if (headerSize < HEADER_BYTES) break
+                val length = Wire.readInt(header, 0)
+                // A body holds at least the length of its JSON, so it is never empty.
+                if (length < 4 || length > Bounds.MAX_FRAME_BYTES) out += fail(Decoded.Invalid("bad frame length"))
+                continue
             }
-            if (buffer.size - start - 4 < body) break
-            val decoded = Wire.decodeBody(buffer.copyOfRange(start + 4, start + 4 + body))
-            out += decoded
-            start += 4 + body
-            if (decoded is Decoded.Invalid) {
-                failed = true
-                break
+            val length = Wire.readInt(header, 0)
+            val n = minOf(length - bodySize, bytes.size - at)
+            reserve(bodySize + n, length)
+            bytes.copyInto(body, bodySize, at, at + n)
+            bodySize += n
+            at += n
+            if (bodySize == length) {
+                val decoded = Wire.decodeBody(body)
+                clear()
+                out += if (decoded is Decoded.Invalid) fail(decoded) else decoded
             }
         }
-        buffer = if (failed) ByteArray(0) else buffer.copyOfRange(start, buffer.size)
         return out
+    }
+
+    /**
+     * Makes room for [size] bytes of a body of [length]. The room grows with what has arrived, because
+     * a length alone must not make the reader take megabytes. It doubles, so growing copies less than
+     * the frame itself, and ends at exactly [length].
+     */
+    private fun reserve(size: Int, length: Int) {
+        if (size > body.size) body = body.copyOf(maxOf(size, minOf(length, maxOf(body.size * 2, MIN_ROOM))))
+    }
+
+    private fun fail(reason: Decoded.Invalid): Decoded.Invalid {
+        failed = true
+        clear()
+        return reason
+    }
+
+    private fun clear() {
+        headerSize = 0
+        body = EMPTY
+        bodySize = 0
+    }
+
+    private companion object {
+        const val HEADER_BYTES = 4
+        const val MIN_ROOM = 4096
+        val EMPTY = ByteArray(0)
     }
 }
